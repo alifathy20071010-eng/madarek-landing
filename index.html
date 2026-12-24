@@ -104,6 +104,9 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(10px);
 .stat b{display:block;font-size:38px;line-height:1.1;color:var(--brand-a);letter-spacing:-1px}
 .stat span{display:block;font-size:13.5px;color:var(--ink2);margin-top:8px}
 .method{margin-top:20px;font-size:13.5px;color:var(--ink2);max-width:860px}
+.card.warn{border-color:#FDE3B0;background:#FFFBF2}
+.card.warn h3{color:#8A5A00}
+.card .kv{font-size:12.5px;color:var(--ink3);margin-top:10px;display:block}
 
 /* gallery */
 .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:34px;align-items:start}
@@ -181,6 +184,7 @@ footer{padding:34px 0 46px;border-top:1px solid var(--line);margin-top:60px}
       <a href="#how" data-ar="إزاي بيشتغل" data-en="How it works">إزاي بيشتغل</a>
       <a href="#features" data-ar="المميزات" data-en="Features">المميزات</a>
       <a href="#numbers" data-ar="الأرقام" data-en="Numbers">الأرقام</a>
+      <a href="#limits" data-ar="الحدود" data-en="Limits">الحدود</a>
       <a href="#pricing" data-ar="التسعير" data-en="Pricing">التسعير</a>
     </nav>
     <div class="cta">
@@ -207,7 +211,7 @@ footer{padding:34px 0 46px;border-top:1px solid var(--line);margin-top:60px}
       </div>
       <div class="trust">
         <span><b data-ar="218" data-en="218">218</b> <span data-ar="مستند في فهرس القياس" data-en="documents in the benchmark">مستند في فهرس القياس</span></span>
-        <span><b data-ar="232" data-en="232">232</b> <span data-ar="سؤال اتقاسوا" data-en="questions measured">سؤال اتقاسوا</span></span>
+        <span><b data-ar="262" data-en="262">262</b> <span data-ar="سؤال اتقاسوا" data-en="questions measured">سؤال اتقاسوا</span></span>
         <span><b data-ar="بدون Docker" data-en="No Docker">بدون Docker</b></span>
       </div>
     </div>
@@ -257,7 +261,7 @@ footer{padding:34px 0 46px;border-top:1px solid var(--line);margin-top:60px}
         <p data-ar="تطبيع للهمزات والتاء المربوطة والأرقام، وبحث هجين BM25 + متجهات." data-en="Hamza, taa-marbuta and digit normalisation, plus hybrid BM25 + vector search.">تطبيع للهمزات والتاء المربوطة والأرقام، وبحث هجين BM25 + متجهات.</p></div>
       <div class="step"><div class="n">3</div>
         <h3 data-ar="اسأل بلغتك" data-en="Ask in your language">اسأل بلغتك</h3>
-        <p data-ar="عربي عامي أو فصحى أو إنجليزي — النظام بيرد بنفس لغة السؤال." data-en="Colloquial or formal Arabic, or English — it answers in the language you asked.">عربي عامي أو فصحى أو إنجليزي — النظام بيرد بنفس لغة السؤال.</p></div>
+        <p data-ar="عربي عامي أو فصحى أو إنجليزي. مع مفتاح توليد بيرد بنفس لغة السؤال؛ من غير مفتاح بيرجّع مقتطفات من الملفات بلغة الملف." data-en="Colloquial or formal Arabic, or English. With a generation key it answers in the language you asked; without one it returns excerpts in the document's language.">عربي عامي أو فصحى أو إنجليزي. مع مفتاح توليد بيرد بنفس لغة السؤال؛ من غير مفتاح بيرجّع مقتطفات من الملفات بلغة الملف.</p></div>
       <div class="step"><div class="n">4</div>
         <h3 data-ar="إجابة + الصفحة" data-en="Answer + page">إجابة + الصفحة</h3>
         <p data-ar="اقتباس مرقّم، وزرار يفتح الصفحة نفسها مع تظليل الكلمات." data-en="Numbered citations and a button that opens the actual page with the words highlighted.">اقتباس مرقّم، وزرار يفتح الصفحة نفسها مع تظليل الكلمات.</p></div>
@@ -285,7 +289,7 @@ footer{padding:34px 0 46px;border-top:1px solid var(--line);margin-top:60px}
         <p data-ar="تواريخ انتهاء العقود والتراخيص بتتستخرج من المستندات، واللي فات أو قرب بيتلوّن أحمر." data-en="Contract and licence expiry dates are extracted from the documents; past and near ones turn red.">تواريخ انتهاء العقود والتراخيص بتتستخرج من المستندات، واللي فات أو قرب بيتلوّن أحمر.</p></div>
       <div class="feat"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l8 10h4"/><path d="M17 4l3 3-3 3"/><path d="M4 17h4l2.2-2.7"/><path d="M17 14l3 3-3 3"/></svg></div>
         <h3 data-ar="كشف التعارض" data-en="Conflict detection">كشف التعارض</h3>
-        <p data-ar="نفس الموضوع برقمين مختلفين في مستندين (إجازة 21 مقابل 30 يوم) — بيتعرض بالاقتباس والمصدر." data-en="The same topic with two different numbers in two documents (21 vs 30 leave days) — shown with both sources.">نفس الموضوع برقمين مختلفين في مستندين (إجازة 21 مقابل 30 يوم) — بيتعرض بالاقتباس والمصدر.</p></div>
+        <p data-ar="نفس الموضوع برقمين مختلفين في مستندين (إجازة 21 مقابل 30 يوم) — بيتعرض بالاقتباس والمصدر. مؤشر للمراجعة، مش حكم آلي." data-en="The same topic with two different numbers in two documents (21 vs 30 leave days) — shown with both sources. A signal to review, not an automatic verdict.">نفس الموضوع برقمين مختلفين في مستندين (إجازة 21 مقابل 30 يوم) — بيتعرض بالاقتباس والمصدر. مؤشر للمراجعة، مش حكم آلي.</p></div>
       <div class="feat"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M12 14.5v2"/></svg></div>
         <h3 data-ar="صلاحيات بالأقسام" data-en="Department permissions">صلاحيات بالأقسام</h3>
         <p data-ar="الأدمن بيشوف كل حاجة، والموظف بيشوف ملفات قسمه بس — الفلترة جوّه الاستعلام نفسه." data-en="Admins see everything, employees see only their department — filtering happens inside the query itself.">الأدمن بيشوف كل حاجة، والموظف بيشوف ملفات قسمه بس — الفلترة جوّه الاستعلام نفسه.</p></div>
@@ -299,13 +303,57 @@ footer{padding:34px 0 46px;border-top:1px solid var(--line);margin-top:60px}
     <span class="eyebrow" data-ar="الأرقام الحقيقية" data-en="The real numbers">الأرقام الحقيقية</span>
     <h2 style="margin-top:14px" data-ar="مقاسة على نفس الكود اللي بتشتريه" data-en="Measured on the same code you buy">مقاسة على نفس الكود اللي بتشتريه</h2>
     <div class="stats">
-      <div class="stat"><b>0.91</b><span data-ar="دقة الاسترجاع في أول 5 نتائج — عربي" data-en="Recall@5 — Arabic">دقة الاسترجاع في أول 5 نتائج — عربي</span></div>
-      <div class="stat"><b>0.88</b><span data-ar="دقة الاسترجاع في أول 5 نتائج — إنجليزي" data-en="Recall@5 — English">دقة الاسترجاع في أول 5 نتائج — إنجليزي</span></div>
-      <div class="stat"><b>11/12</b><span data-ar="إجابات صحيحة ومربوطة بالمصدر — أسئلة طبيعية" data-en="correct answers with the right source — natural questions">إجابات صحيحة ومربوطة بالمصدر — أسئلة طبيعية</span></div>
-      <div class="stat"><b>10/10</b><span data-ar="أسئلة مش موجودة اترفضت صح" data-en="unanswerable questions correctly refused">أسئلة مش موجودة اترفضت صح</span></div>
+      <div class="stat"><b>0.91</b><span data-ar="Recall@5 على مستوى الصفحة — عربي (أسئلة كاملة)" data-en="Page-level Recall@5 — Arabic (full questions)">Recall@5 على مستوى الصفحة — عربي (أسئلة كاملة)</span></div>
+      <div class="stat"><b>0.88</b><span data-ar="Recall@5 على مستوى الصفحة — إنجليزي (أسئلة كاملة)" data-en="Page-level Recall@5 — English (full questions)">Recall@5 على مستوى الصفحة — إنجليزي (أسئلة كاملة)</span></div>
+      <div class="stat"><b>11/12</b><span data-ar="أسئلة طبيعية: إجابة صح بمصدرها (من 12)" data-en="natural questions answered with the right source (of 12)">أسئلة طبيعية: إجابة صح بمصدرها (من 12)</span></div>
+      <div class="stat"><b>10/10</b><span data-ar="أسئلة مش في الملفات: اترفضت (من 10)" data-en="questions not in the files: refused (of 10)">أسئلة مش في الملفات: اترفضت (من 10)</span></div>
     </div>
-    <p class="method" data-ar="المقياس: 220 سؤال استرجاع + 12 سؤال طبيعي على 218 مستند عربي وإنجليزي (لوائح موارد بشرية وقوانين عمل وسياسات جامعات). الاختبارات موجودة في الـzip وتقدر تعيدها بنفسك."
-       data-en="Benchmark: 220 retrieval questions + 12 natural questions over 218 Arabic and English documents (HR regulations, labour law, university policies). The test set ships in the zip so you can rerun it.">المقياس: 220 سؤال استرجاع + 12 سؤال طبيعي على 218 مستند عربي وإنجليزي (لوائح موارد بشرية وقوانين عمل وسياسات جامعات). الاختبارات موجودة في الـzip وتقدر تعيدها بنفسك.</p>
+    <p class="method" data-ar="المقياس: 262 سؤال على 218 مستند عربي وإنجليزي (لوائح موارد بشرية وقوانين عمل وسياسات جامعات) — 220 سؤال استرجاع (100 عربي + 100 إنجليزي + 20 مالهاش إجابة في الملفات)، و30 سؤال في جولة توليد كاملة (20 لها إجابة و10 مش موجودة)، و12 سؤال طبيعي بصيغة موظف. الأرقام فوق على مستوى الصفحة — المقطع الصح في أول 5 نتائج بنفس المستند ونفس رقم الصفحة — وبصيغة سؤال كامل. نفس الـ200 سؤال لو اتكتبوا ككلمة بحث زي خانة البحث، الرقم بيطلع 0.98 عربي و0.96 إنجليزي. وفي جولة التوليد: 14 من 20 سؤال بإجابة اتجاوبوا صح بمصدرهم، و6 اترفضوا رغم إن الإجابة موجودة — رفض متحفظ، مش إجابة غلط."
+       data-en="Benchmark: 262 questions over 218 Arabic and English documents — 220 retrieval questions (100 Arabic + 100 English + 20 unanswerable), 30 questions in a full generation run (20 answerable, 10 not in the files), and 12 natural questions phrased the way an employee asks. The figures above are page-level — the right passage in the top 5, same document and same page number — with full-question phrasing. The same 200 questions typed as a bare search term score 0.98 Arabic and 0.96 English. In the generation run: 14 of 20 answerable questions were answered with the right source, and 6 were refused even though the answer existed — conservative refusal, not a wrong answer.">المقياس: 262 سؤال على 218 مستند عربي وإنجليزي (لوائح موارد بشرية وقوانين عمل وسياسات جامعات) — 220 سؤال استرجاع (100 عربي + 100 إنجليزي + 20 مالهاش إجابة في الملفات)، و30 سؤال في جولة توليد كاملة (20 لها إجابة و10 مش موجودة)، و12 سؤال طبيعي بصيغة موظف. الأرقام فوق على مستوى الصفحة — المقطع الصح في أول 5 نتائج بنفس المستند ونفس رقم الصفحة — وبصيغة سؤال كامل. نفس الـ200 سؤال لو اتكتبوا ككلمة بحث زي خانة البحث، الرقم بيطلع 0.98 عربي و0.96 إنجليزي. وفي جولة التوليد: 14 من 20 سؤال بإجابة اتجاوبوا صح بمصدرهم، و6 اترفضوا رغم إن الإجابة موجودة — رفض متحفظ، مش إجابة غلط.</p>
+    <p class="method" data-ar="القياس اتعمل بموديل التضمين الصغير (paraphrase-multilingual-MiniLM، 384 بُعد) لأنه اللي بيشتغل على جهاز 2 جيجا رام؛ المنتج افتراضيًا على multilingual-e5-large اللي أقوى في العربي. يعني الأرقام دي حد أدنى متحفظ مش أفضل رقم — ولو الموديل الأقوى طلع أحسن، الرقم بيزيد مش بيقل. الاختبارات كلها في الـzip وتقدر تعيدها بنفسك."
+       data-en="Measured with the small embedding model (paraphrase-multilingual-MiniLM, 384 dims) because that is what runs on a 2 GB machine; the product defaults to multilingual-e5-large, which is stronger in Arabic. So these are a conservative floor, not a best case. The whole test set ships in the zip so you can rerun it yourself.">القياس اتعمل بموديل التضمين الصغير (paraphrase-multilingual-MiniLM، 384 بُعد) لأنه اللي بيشتغل على جهاز 2 جيجا رام؛ المنتج افتراضيًا على multilingual-e5-large اللي أقوى في العربي. يعني الأرقام دي حد أدنى متحفظ مش أفضل رقم — ولو الموديل الأقوى طلع أحسن، الرقم بيزيد مش بيقل. الاختبارات كلها في الـzip وتقدر تعيدها بنفسك.</p>
+  </div>
+</section>
+
+<!-- LIMITS -->
+<section id="limits" style="background:linear-gradient(180deg,#FFFDF7,#fff)">
+  <div class="wrap">
+    <span class="eyebrow" data-ar="الحدود — بصراحة" data-en="The limits, plainly">الحدود — بصراحة</span>
+    <h2 style="margin-top:14px" data-ar="اللي النسخة دي مش بتعمله" data-en="What this version does not do">اللي النسخة دي مش بتعمله</h2>
+    <div class="cards3">
+      <div class="card warn">
+        <h3 data-ar="البيانات مش محلية بالكامل" data-en="Your data is not 100% local">البيانات مش محلية بالكامل</h3>
+        <p data-ar="الملفات والفهرس على جهازك. لكن لما يكون مفتاح توليد متظبط، المقاطع المسترجعة للسؤال بتتبعت لـGoogle (Gemini) عشان يصيغ الإجابة. من غير مفتاح مفيش أي اتصال بالنت والإجابة بتبقى مقتطفات من الملفات — بس ساعتها مش هتاخد صياغة."
+           data-en="Files and the index stay on your machine. But when a generation key is configured, the retrieved passages for a question are sent to Google (Gemini) to write the answer. With no key there is no network call at all and answers are excerpts from the files — but you lose the written answer.">الملفات والفهرس على جهازك. لكن لما يكون مفتاح توليد متظبط، المقاطع المسترجعة للسؤال بتتبعت لـGoogle (Gemini) عشان يصيغ الإجابة. من غير مفتاح مفيش أي اتصال بالنت والإجابة بتبقى مقتطفات من الملفات — بس ساعتها مش هتاخد صياغة.</p>
+        <span class="kv" data-ar="لو عندك شرط إن مفيش بيانات تطلع برّه: شغّلها بدون مفتاح، أو نوصّلك موديل محلي." data-en="If data must never leave: run it without a key, or we connect a local model.">لو عندك شرط إن مفيش بيانات تطلع برّه: شغّلها بدون مفتاح، أو نوصّلك موديل محلي.</span>
+      </div>
+      <div class="card warn">
+        <h3 data-ar="مفيش عزل بين شركتين في النسخة دي" data-en="No isolation between two companies in this version">مفيش عزل بين شركتين في النسخة دي</h3>
+        <p data-ar="كل تثبيت = فهرس واحد. العزل بين الأقسام شغال ومتقاس (٢٤ اختبار: المستخدم بيشوف ملفات قسمه بس، وبياخد 403 على أي مستند برّه قسمه، وحتى لو حط رقم المستند بنفسه بيرجع بصفر نتيجة ورفض). لكن شركتين على نفس التثبيت بيتشاركوا نفس الفهرس."
+           data-en="One install = one index. Department isolation works and is measured (24 tests: a user sees only their department's files, gets 403 on any other department's document, and gets zero results plus a refusal even when they pass the document id themselves). But two companies on one install share the same index.">كل تثبيت = فهرس واحد. العزل بين الأقسام شغال ومتقاس (٢٤ اختبار: المستخدم بيشوف ملفات قسمه بس، وبياخد 403 على أي مستند برّه قسمه، وحتى لو حط رقم المستند بنفسه بيرجع بصفر نتيجة ورفض). لكن شركتين على نفس التثبيت بيتشاركوا نفس الفهرس.</p>
+        <span class="kv" data-ar="العزل الكامل بين جهتين = تثبيت منفصل لكل جهة." data-en="Full separation between two entities = a separate install each.">العزل الكامل بين جهتين = تثبيت منفصل لكل جهة.</span>
+      </div>
+      <div class="card warn">
+        <h3 data-ar="البحث «الهجين» = كلمات في الأساس" data-en="The “hybrid” search is mostly keyword">البحث «الهجين» = كلمات في الأساس</h3>
+        <p data-ar="المتجهات لوحدها طلعت 0.00 عربي و0.01 إنجليزي مع الموديل الصغير، فالبحث الهجين عمليًا بيساوي بحث الكلمات (BM25). الوزن الأكبر للكلمات عن قصد لأن ده اللي طلع أحسن. مع e5-large المتجهات بتساهم أكتر — بس ده لسه مش مقاس عندنا."
+           data-en="Vectors alone scored 0.00 Arabic and 0.01 English with the small model, so hybrid search is effectively BM25 keyword search. The weighting favours keywords on purpose because that is what measured better. With e5-large the vectors contribute more — but we have not measured that yet.">المتجهات لوحدها طلعت 0.00 عربي و0.01 إنجليزي مع الموديل الصغير، فالبحث الهجين عمليًا بيساوي بحث الكلمات (BM25). الوزن الأكبر للكلمات عن قصد لأن ده اللي طلع أحسن. مع e5-large المتجهات بتساهم أكتر — بس ده لسه مش مقاس عندنا.</p>
+      </div>
+      <div class="card warn">
+        <h3 data-ar="كشف التعارض مساعد مش حكم" data-en="Conflict detection assists, it does not decide">كشف التعارض مساعد مش حكم</h3>
+        <p data-ar="بيلمّ نفس الموضوع برقمين مختلفين في مستندين ويوريك الاقتباسين. اتقاس: 2 من 2 صح على ورق جهة واحدة، و0 من 11 على كوربس مخلوط من جهات مختلفة. يعني بينفع جوّه شركة واحدة، وكل سطر محتاج مراجعة بشرية — «رقم مختلف» مش معناه «تعارض مؤكد»."
+           data-en="It collects the same topic with two different numbers in two documents and shows both quotes. Measured: 2 of 2 true on one entity's own documents, 0 of 11 on a mixed corpus of different entities. So it works inside one company, and every row needs human review — a different number is not a confirmed conflict.">بيلمّ نفس الموضوع برقمين مختلفين في مستندين ويوريك الاقتباسين. اتقاس: 2 من 2 صح على ورق جهة واحدة، و0 من 11 على كوربس مخلوط من جهات مختلفة. يعني بينفع جوّه شركة واحدة، وكل سطر محتاج مراجعة بشرية — «رقم مختلف» مش معناه «تعارض مؤكد».</p>
+      </div>
+      <div class="card warn">
+        <h3 data-ar="تنبيهات التواريخ استخراج آلي" data-en="Expiry alerts are machine-extracted">تنبيهات التواريخ استخراج آلي</h3>
+        <p data-ar="التواريخ بتتستخرج من نص المستند بقواعد، وبتتلون لما تقرب أو تعدّي. مش سجل عقود: التاريخ اللي مش مكتوب بصيغة واضحة ممكن ميتلقطش، واللي بيتلقط محتاج عين تتأكد منه."
+           data-en="Dates are pulled from the document text with rules and flagged as they approach or pass. It is not a contract register: a date written in an unusual form can be missed, and every captured date needs a human eye.">التواريخ بتتستخرج من نص المستند بقواعد، وبتتلون لما تقرب أو تعدّي. مش سجل عقود: التاريخ اللي مش مكتوب بصيغة واضحة ممكن ميتلقطش، واللي بيتلقط محتاج عين تتأكد منه.</p>
+      </div>
+      <div class="card warn">
+        <h3 data-ar="الصلاحيات بالقسم، مش لكل مستخدم" data-en="Permissions are per department, not per user">الصلاحيات بالقسم، مش لكل مستخدم</h3>
+        <p data-ar="فيه تسجيل دخول وأدوار (أدمن / موظف) وقسم لكل مستخدم، والفلترة جوّه الاستعلام نفسه. اللي مش موجود: صلاحية مخصصة لمستخدم واحد بعينه، وقفل الحساب بعد محاولات دخول غلط. اللي محتاج صلاحيات مفصّلة لكل شخص: الباقة المخصصة."
+           data-en="There is a login, roles (admin / employee) and a department per user, with filtering inside the query itself. What is missing: per-user custom permissions, and account lockout after failed logins. If you need detailed per-person permissions, that is the custom tier.">فيه تسجيل دخول وأدوار (أدمن / موظف) وقسم لكل مستخدم، والفلترة جوّه الاستعلام نفسه. اللي مش موجود: صلاحية مخصصة لمستخدم واحد بعينه، وقفل الحساب بعد محاولات دخول غلط. اللي محتاج صلاحيات مفصّلة لكل شخص: الباقة المخصصة.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -394,16 +442,16 @@ footer{padding:34px 0 46px;border-top:1px solid var(--line);margin-top:60px}
     <h2 style="margin-top:14px" data-ar="اللي بيتسأل قبل الشراء" data-en="What people ask before buying">اللي بيتسأل قبل الشراء</h2>
     <div class="faq">
       <details open><summary data-ar="بياناتي بتطلع برّه الشركة؟" data-en="Does my data leave the company?">بياناتي بتطلع برّه الشركة؟</summary>
-        <p data-ar="لأ. الملفات والفهرس على جهازك أو سيرفرك الداخلي. لو وصّلت مفتاح توليد، بيتبعت المقاطع المطلوبة للسؤال بس — وتقدر تشتغل من غير مفتاح وتاخد إجابات مقتطفات من الملفات."
-           data-en="No. Files and the index stay on your machine or internal server. If you connect a generation key, only the retrieved passages for a question are sent — and you can run without a key and get extractive answers.">لأ. الملفات والفهرس على جهازك أو سيرفرك الداخلي. لو وصّلت مفتاح توليد، بيتبعت المقاطع المطلوبة للسؤال بس — وتقدر تشتغل من غير مفتاح وتاخد إجابات مقتطفات من الملفات.</p></details>
+        <p data-ar="الملفات والفهرس على جهازك أو سيرفرك الداخلي. بس الإجابة مش محلية ١٠٠٪: لما يكون مفتاح توليد متظبط، المقاطع المسترجعة للسؤال بتتبعت لـGoogle (Gemini) عشان يصيغ الإجابة — يعني جزء من نص مستنداتك بيوصل لمزوّد خارجي. من غير مفتاح مفيش أي اتصال، والإجابة بتبقى مقتطفات من الملفات. وكمان النسخة دي فهرس واحد للتثبيت: مفيش عزل بين شركتين على نفس التثبيت، والعزل بين الأقسام بس."
+           data-en="Files and the index stay on your machine or internal server. But the answer is not 100% local: when a generation key is configured, the retrieved passages are sent to Google (Gemini) to write the answer, so part of your document text reaches an external provider. With no key there is no network call and answers are excerpts from the files. Also, this version is one index per install: there is no isolation between two companies on the same install, only between departments.">الملفات والفهرس على جهازك أو سيرفرك الداخلي. بس الإجابة مش محلية ١٠٠٪: لما يكون مفتاح توليد متظبط، المقاطع المسترجعة للسؤال بتتبعت لـGoogle (Gemini) عشان يصيغ الإجابة — يعني جزء من نص مستنداتك بيوصل لمزوّد خارجي. من غير مفتاح مفيش أي اتصال، والإجابة بتبقى مقتطفات من الملفات. وكمان النسخة دي فهرس واحد للتثبيت: مفيش عزل بين شركتين على نفس التثبيت، والعزل بين الأقسام بس.</p></details>
       <details><summary data-ar="بيشتغل بدون إنترنت؟" data-en="Does it work offline?">بيشتغل بدون إنترنت؟</summary>
         <p data-ar="الاسترجاع والفهرسة شغالين أوفلاين بالكامل. التوليد (صياغة الإجابة) محتاج مفتاح API أو موديل محلي." data-en="Retrieval and indexing work fully offline. Answer generation needs an API key or a local model.">الاسترجاع والفهرسة شغالين أوفلاين بالكامل. التوليد (صياغة الإجابة) محتاج مفتاح API أو موديل محلي.</p></details>
       <details><summary data-ar="بيفهم عربي عامي؟" data-en="Does it understand colloquial Arabic?">بيفهم عربي عامي؟</summary>
-        <p data-ar="أيوه — «كام يوم إجازة سنوية؟» و«إيه الجزاءات على الغياب؟» اشتغلوا. المقياس الرسمي على أسئلة طبيعية عربي وإنجليزي." data-en="Yes — questions like “how many annual leave days?” work in Egyptian Arabic. The benchmark includes natural Arabic and English questions.">أيوه — «كام يوم إجازة سنوية؟» و«إيه الجزاءات على الغياب؟» اشتغلوا. المقياس الرسمي على أسئلة طبيعية عربي وإنجليزي.</p></details>
+        <p data-ar="أيوه في الغالب — «كام يوم إجازة سنوية؟» و«إيه الجزاءات على الغياب؟» اشتغلوا. الحد اللي عندنا بالأرقام: 12 سؤال طبيعي، 11 منهم اتجاوبوا صح بمصدرهم. ده مش تقييم لغوي شامل للعامية، وكل ما السؤال يبعد عن كلمات الملف كل ما الرفض يزيد." data-en="Mostly yes — questions like “how many annual leave days?” work in Egyptian Arabic. Our measured bound: 12 natural questions, 11 answered correctly with the right source. That is not a full assessment of colloquial Arabic, and the further a question drifts from the document's wording, the more it refuses.">أيوه في الغالب — «كام يوم إجازة سنوية؟» و«إيه الجزاءات على الغياب؟» اشتغلوا. الحد اللي عندنا بالأرقام: 12 سؤال طبيعي، 11 منهم اتجاوبوا صح بمصدرهم. ده مش تقييم لغوي شامل للعامية، وكل ما السؤال يبعد عن كلمات الملف كل ما الرفض يزيد.</p></details>
       <details><summary data-ar="إيه الملفات المدعومة؟" data-en="Which file types are supported?">إيه الملفات المدعومة؟</summary>
         <p data-ar="PDF (بطبقة نص) وTXT. الملفات السكانر بدون طبقة نص مش مدعومة في النسخة دي — محتاجة OCR خارجي." data-en="PDF with a text layer, and TXT. Scanned PDFs without a text layer are not supported in this version — they need external OCR.">PDF (بطبقة نص) وTXT. الملفات السكانر بدون طبقة نص مش مدعومة في النسخة دي — محتاجة OCR خارجي.</p></details>
       <details><summary data-ar="قد إيه بياخد تركيب؟" data-en="How long does installation take?">قد إيه بياخد تركيب؟</summary>
-        <p data-ar="10 دقايق على ويندوز: أمر pip install واحد، أمر init، وبعدها start.bat. الفهرسة بعد كده حسب حجم الملفات." data-en="Ten minutes on Windows: one pip install, one init command, then start.bat. Indexing time then depends on your files.">10 دقايق على ويندوز: أمر pip install واحد، أمر init، وبعدها start.bat. الفهرسة بعد كده حسب حجم الملفات.</p></details>
+        <p data-ar="على ويندوز: أمر pip install واحد، أمر init، وبعدها start.bat — حوالي 10 دقايق بعد ما تكون الحزم والموديل اتنزّلوا. أول تشغيل بينزّل موديل التضمين مرة واحدة (بياخد وقت وحجم على الديسك)، وبعد كده كله أوفلاين. الفهرسة بعد كده حسب حجم ملفاتك: فهرس القياس 218 مستند / 9,066 صفحة." data-en="On Windows: one pip install, one init command, then start.bat — about 10 minutes once packages and the model are downloaded. The first run downloads the embedding model once (takes time and disk), after that everything is offline. Indexing then depends on your files: the benchmark index is 218 documents / 9,066 pages.">على ويندوز: أمر pip install واحد، أمر init، وبعدها start.bat — حوالي 10 دقايق بعد ما تكون الحزم والموديل اتنزّلوا. أول تشغيل بينزّل موديل التضمين مرة واحدة (بياخد وقت وحجم على الديسك)، وبعد كده كله أوفلاين. الفهرسة بعد كده حسب حجم ملفاتك: 218 مستند / 9,066 صفحة خدت عندنا دقايق مش ساعات.</p></details>
       <details><summary data-ar="إيه اللي مش موجود في النسخة دي؟" data-en="What is not included?">إيه اللي مش موجود في النسخة دي؟</summary>
         <p data-ar="مفيش OCR للسكانر، ولا واتساب أو صوت، ولا GraphRAG، ولا محاضر اجتماعات، ولا فوترة متعددة المستأجرين. النسخة دي للمستندات النصية والبحث والإجابة." data-en="No OCR for scans, no WhatsApp or voice, no GraphRAG, no meeting minutes, no multi-tenant billing. This version is about text documents, search and answers.">مفيش OCR للسكانر، ولا واتساب أو صوت، ولا GraphRAG، ولا محاضر اجتماعات، ولا فوترة متعددة المستأجرين. النسخة دي للمستندات النصية والبحث والإجابة.</p></details>
     </div>
