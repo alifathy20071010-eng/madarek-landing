@@ -138,10 +138,12 @@ textarea{min-height:64px;resize:vertical}
       <button class="btn" id="btnCalc">حاسبة اللوائح</button>
       <button class="btn" id="btnFaq">الأسئلة الشائعة</button>
       <button class="btn" id="btnCmp">مقارنة نسختين</button>
+      <button class="btn" id="btnLaw">مقارنة بقانون العمل</button>
     </div>
     <div id="calcPanel" class="panel" style="display:none"></div>
     <div id="faqPanel" class="panel" style="display:none"></div>
     <div id="cmpPanel" class="panel" style="display:none"></div>
+    <div id="lawPanel" class="panel" style="display:none"></div>
   </div>
 
   <div class="card">
@@ -451,6 +453,12 @@ function allClaims(){
   });
   return by;
 }
+function docLabel(t){
+  const s=(t||'').trim();
+  if(!s) return 'المستند الموجود';
+  const looksLikeFile = /^[A-Za-z0-9._\-\s]+$/.test(s) || s.length < 9 || /^\d+$/.test(s);
+  return looksLikeFile ? 'المستند الموجود' : s;
+}
 function docClaims(title){
   const out={};
   state.chunks.filter(function(c){ return c.title===title; }).forEach(function(c){
@@ -489,7 +497,7 @@ function conflictPanel(hits, existing, title){
           + '<div class="top"><span>'+esc(h.topic)+'</span><span class="chip warn">تعارض</span></div>'
           + '<div class="row"><span class="lbl">الجديد</span><span style="font-weight:800">'+h.value+' '+h.unit+'</span></div>'
           + '<div class="row"><span class="lbl">الموجود</span><span style="font-weight:800">'+existing[h.topic].value+' '+existing[h.topic].unit+'</span>'
-          + '<span class="chip page">'+esc(existing[h.topic].doc)+' · صفحة '+existing[h.topic].page+'</span></div></div>'; }).join('')
+          + '<span class="chip page">'+esc(docLabel(existing[h.topic].doc))+' · صفحة '+existing[h.topic].page+'</span></div></div>'; }).join('')
       + '<div class="row" style="margin-top:14px">'
       + '<button class="btn primary" data-a="keep">سيب الاتنين</button>'
       + '<button class="btn" data-a="replace">استبدل القديم</button>'
@@ -608,16 +616,11 @@ document.getElementById('btnCmp').onclick = function(){
 };
 
 let lastAnswer=null;
-const _ask = ask;
-ask = async function(){
-  await _ask();
-  const first=document.querySelector('#thread .ans');
-  if(first){
-    const qel=first.querySelector('.q'), bel=first.querySelector('.body');
-    lastAnswer = {q: qel?qel.textContent:'', body: bel?bel.textContent:'',
-      sources: [].slice.call(first.querySelectorAll('.schip')).map(function(s){ return s.textContent.trim(); })};
-  }
-};
+function captureAnswer(box){
+  const qel=box.querySelector('.q'), bel=box.querySelector('.body');
+  lastAnswer = {q: qel?qel.textContent:'', body: bel?bel.textContent:'',
+    sources: [].slice.call(box.querySelectorAll('.schip')).map(function(s){ return s.textContent.trim(); })};
+}
 function openLetter(){
   if(!lastAnswer){ alert('اسأل سؤال الأول.'); return; }
   const m=document.createElement('div'); m.className='mdl';
@@ -656,13 +659,85 @@ function openLetter(){
     window.print();
   };
 }
+
+/* ===== مرجع قانون العمل المصري رقم 14 لسنة 2025 — نص الجريدة الرسمية ===== */
+const LAW_META = {title:'قانون العمل رقم 14 لسنة 2025',
+  source:'الجريدة الرسمية — العدد 18 (تابع) بتاريخ 3 مايو 2025 · يُعمل به من 1 سبتمبر 2025 · ألغى القانون 12 لسنة 2003'};
+const LAW_ARTICLES = {
+ 90:'تحدد فترة الاختبار فى عقد العمل لمدة لا تزيد على ثلاثة أشهر. ولا يجوز تعيين العامل تحت الاختبار أكثر من مرة واحدة لدى صاحب عمل واحد.',
+ 117:'لا يجوز تشغيل العامل تشغيلًا فعليًا أكثر من ثمانى ساعات فى اليوم، أو ثمان وأربعين ساعة فى الأسبوع، ولا تدخل فيها الفترات المخصصة لتناول الطعام والراحة.',
+ 118:'يجب أن تتخلل ساعات العمل فترة أو أكثر لتناول الطعام والراحة، ولا تقل فى مجموعها عن ساعة، وألا يعمل العامل أكثر من خمس ساعات متصلة.',
+ 119:'يجب تنظيم ساعات العمل وفترات الراحة بحيث لا تجاوز الفترة بين بداية ساعات العمل ونهايتها أكثر من عشر ساعات فى اليوم الواحد.',
+ 124:'يستحق العامل إجازة سنوية بأجر: خمسة عشر يومًا فى السنة الأولى، وواحد وعشرون يومًا اعتبارًا من السنة الثانية، وثلاثون يومًا لمن أمضى عشر سنوات كاملة أو تجاوزت سنه خمسين عامًا، وخمسة وأربعون يومًا للأشخاص ذوى الإعاقة والأقزام، وتزاد سبعة أيام للأعمال الخطرة أو المضرة بالصحة أو فى المناطق النائية.',
+ 125:'يحدد صاحب العمل مواعيد الإجازة السنوية، ويجب أن يحصل العامل على إجازة سنوية مدتها خمسة عشر يومًا منها ستة أيام متصلة على الأقل، ويلتزم صاحب العمل بتسوية رصيد الإجازات أو الأجر المقابل له كل ثلاث سنوات على الأكثر.',
+ 165:'إذا كان عقد العمل غير محدد المدة، جاز لأى من طرفيه إنهاؤه بشرط أن يخطر الطرف الآخر كتابة قبل الإنهاء بثلاثة أشهر.',
+ 172:'يستحق العامل عن مدة عمله بعد سن الستين مكافأة بواقع أجر نصف شهر عن كل سنة من السنوات الخمس الأولى من الخدمة، وأجر شهر عن كل سنة من السنوات التالية لها.'
+};
+const LAW_RULES = {
+ 'الإجازة السنوية': {article:124, kind:'min', floor:15, standard:21, unit:'يوم',
+   tiers:'15 فى السنة الأولى · 21 من الثانية · 30 بعد 10 سنوات أو سن 50'},
+ 'فترة الاختبار': {article:90, kind:'max', max:3, unit:'شهر'},
+ 'ساعات العمل': {article:117, kind:'max', max:8, unit:'ساعة'},
+ 'مهلة الإخطار': {article:165, kind:'min', floor:90, standard:90, unit:'يوم'},
+ 'مكافأة نهاية الخدمة': {article:172, kind:'review', unit:''}
+};
+const LAW_DISCLAIMER = 'مقارنة آلية بنص المواد القانونية المنشورة — مش رأي قانوني، والمراجعة النهائية محتاجة محامٍ.';
+document.getElementById('btnLaw').onclick = function(){
+  const p=document.getElementById('lawPanel');
+  if(p.style.display!=='none'){ p.style.display='none'; return; }
+  let opts='';
+  state.docs.forEach(function(d,i){ opts += '<option value="'+i+'">'+esc(d.title)+'</option>'; });
+  if(!state.docs.length){ p.innerHTML='<h4>مقارنة بقانون العمل</h4><div class="ts">ارفع لائحة الأول.</div>'; p.style.display='block'; return; }
+  p.innerHTML = '<h4>مقارنة بقانون العمل</h4>'
+    + '<div class="ts" style="line-height:1.9">المرجع: '+LAW_META.title+' — '+LAW_META.source+'</div>'
+    + '<div class="row"><select id="lawDoc" style="padding:10px;border-radius:10px;border:1px solid #EAEFF5;font:inherit;font-size:16px">'+opts+'</select>'
+    + '<button class="btn primary" id="lawGo">قارن</button></div><div id="lawOut" style="margin-top:10px"></div>';
+  p.style.display='block';
+  document.getElementById('lawGo').onclick = function(){
+    const d=state.docs[+document.getElementById('lawDoc').value];
+    const cl=docClaims(d.title);
+    const out=[];
+    Object.keys(cl).forEach(function(topic){
+      const rule=LAW_RULES[topic], c=cl[topic];
+      if(!rule){
+        out.push('<div class="card"><div class="top"><span>'+esc(topic)+'</span><span class="chip">يحتاج مراجعة قانونية</span></div>'
+          + '<div class="row"><span class="lbl">اللائحة</span><span style="font-weight:800">'+c.value+' '+c.unit+'</span><span class="chip page">صفحة '+c.page+'</span></div>'
+          + '<div class="ts" style="margin-top:6px">مفيش مادة مربوطة بالبند ده في المرجع — يتعرض للمراجعة مش للحكم.</div></div>');
+        return;
+      }
+      let st='review', ar='يحتاج مراجعة قانونية', lawVal=null, note='';
+      if(rule.kind==='max'){
+        lawVal=rule.max;
+        if(c.value>rule.max){ st='bad'; ar='مخالف'; note='اللائحة '+c.value+' '+c.unit+' والحد الأقصى فى القانون '+rule.max+' '+rule.unit; }
+        else { st='ok'; ar='مطابق'; note='فى حدود الحد الأقصى ('+rule.max+' '+rule.unit+')'; }
+      } else if(rule.kind==='min'){
+        lawVal=rule.floor;
+        if(c.value<rule.floor){ st='bad'; ar='أقل من الحد القانوني'; note='اللائحة '+c.value+' '+c.unit+' والحد الأدنى فى القانون '+rule.floor+' '+rule.unit; }
+        else if(c.value<rule.standard){ st='warn'; ar='يحتاج مراجعة قانونية'; note='يستوفى الحد الأدنى ('+rule.floor+') لكن أقل من '+rule.standard+(rule.tiers?' — '+rule.tiers:''); }
+        else { st='ok'; ar='مطابق'; note='يستوفى '+rule.standard+' '+rule.unit+' أو أكتر'; }
+      } else {
+        note='المادة 172 بتربط المكافأة بمدة الخدمة (نصف شهر للخمس سنين الأولى وشهر بعدها) — محتاجة حساب سنين الخدمة، مش رقم واحد.';
+      }
+      out.push('<div class="card"><div class="top"><span>'+esc(topic)+'</span><span class="chip '+st+'">'+ar+'</span></div>'
+        + '<div class="row"><span class="lbl">اللائحة</span><span style="font-weight:800">'+c.value+' '+c.unit+'</span><span class="chip page">صفحة '+c.page+'</span></div>'
+        + (lawVal!==null?'<div class="row"><span class="lbl">القانون</span><span style="font-weight:800">'+lawVal+' '+rule.unit+'</span><span class="chip page">مادة '+rule.article+'</span></div>':'')
+        + '<div class="ts" style="margin-top:8px;line-height:1.8">'+esc(note)+'</div>'
+        + '<div class="card" style="background:#F8FAFC"><div style="line-height:1.9">«'+esc(LAW_ARTICLES[rule.article]||'')+'»</div>'
+        + '<div class="row"><span class="chip page">مادة '+rule.article+' — نص الجريدة الرسمية</span></div></div></div>');
+    });
+    out.push('<div class="ts" style="margin-top:10px;line-height:1.8">'+LAW_DISCLAIMER+'</div>');
+    document.getElementById('lawOut').innerHTML = out.join('') || '<div class="ts">مفيش بنود بأرقام في المستند ده.</div>';
+  };
+};
+
 setInterval(function(){
   document.querySelectorAll('#thread .ans').forEach(function(box){
     if(box.dataset.letterHooked) return;
     box.dataset.letterHooked='1';
+    captureAnswer(box);
     const row=box.querySelector('.srcline')||box;
     const b=document.createElement('button'); b.className='btn'; b.textContent='خطاب';
-    b.style.marginTop='8px'; b.onclick=openLetter; row.appendChild(b);
+    b.style.marginTop='8px'; b.onclick=function(){ captureAnswer(box); openLetter(); }; row.appendChild(b);
   });
 }, 700);
 </script>
