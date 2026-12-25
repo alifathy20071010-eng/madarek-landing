@@ -241,7 +241,9 @@ function bm25(q, limit){
 
 function addDoc(title, pages){
   pages.forEach((text, i)=>{
-    const clean=(text||'').replace(/\s+/g,' ').trim();
+    let clean=(text||'').normalize('NFKC').replace(/\s+/g,' ').trim();
+    /* PDFs بتطلع ليجاتشر لام-ألف مقلوب: «األجر» بدل «الأجر» — نصلحه قبل الفهرسة */
+    clean = clean.replace(/األ/g,'الأ').replace(/اإل/g,'الإ').replace(/اآل/g,'الآ').replace(/اال/g,'الا');
     if(clean.length<40) return;
     const size=800;
     for(let p=0;p<clean.length;p+=size){
