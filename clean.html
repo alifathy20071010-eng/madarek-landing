@@ -461,9 +461,12 @@ const PENALTY_PATTERNS = [
 ];
 function penaltyClaims(text, page){
   const out=[]; const t=(text||'').replace(/\s+/g,' ');
-  PENALTY_PATTERNS.forEach(function(pair){
-    const m=t.match(pair[1]);
-    if(m) out.push({topic:pair[0], value:parseInt(m[1],10), unit:(m[2]==='%'?'%':'يوم'), page:page});
+  t.split(/[،.؛\n]/).forEach(function(clause){
+    PENALTY_PATTERNS.forEach(function(pair){
+      if(out.some(function(o){ return o.topic===pair[0]; })) return;
+      const m=clause.match(pair[1]);
+      if(m) out.push({topic:pair[0], value:parseInt(m[1],10), unit:(m[2]==='%'?'%':'يوم'), page:page});
+    });
   });
   return out;
 }
