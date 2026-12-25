@@ -128,15 +128,19 @@ textarea{min-height:64px;resize:vertical}
 
   <div class="card">
     <h2>١) المزوّد (اختياري)</h2>
-    <p class="ts">من غير مفتاح النظام بيشتغل في وضع «مقتطفات»: بيرجّع أفضل المقاطع بأرقام صفحاتها. لو حطيت مفتاحك، بيصيغ إجابة كاملة باقتباس حرفي.</p>
-    <div class="pgrid" id="pgrid"></div>
-    <div class="row" style="margin-top:12px">
-      <input type="password" id="key" placeholder="المفتاح — بيتخزن في المتصفح بس" style="flex:1;min-width:240px">
-      <button class="btn" id="clearKey">امسح المفتاح</button>
-    </div>
-    <div class="ts" id="pmodel" style="margin-top:6px"></div>
+    <div class="ts" id="provSum" style="margin-top:4px">من غير مفتاح: بيشتغل بوضع المقتطفات — ارفع مستند وابدأ.</div>
+    <button class="btn" id="provToggle" aria-expanded="false" aria-controls="provBody" style="margin-top:10px">اختار مزوّد وحط مفتاح ▾</button>
     <div id="keyMsg" class="msg" role="status" aria-live="polite"></div>
-    <div class="privacy">ملفاتك ومفتاحك ما بيخرجوش من المتصفح. مفيش سيرفر بيستقبل حاجة — لو حطيت مفتاح، النداء بيروح للمزوّد نفسه.</div>
+    <div id="provBody" style="display:none">
+      <p class="ts" style="margin-top:12px">من غير مفتاح النظام بيشتغل في وضع «مقتطفات»: بيرجّع أفضل المقاطع بأرقام صفحاتها. لو حطيت مفتاحك، بيصيغ إجابة كاملة باقتباس حرفي.</p>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="password" id="key" placeholder="المفتاح — بيتخزن في المتصفح بس" style="flex:1;min-width:240px">
+        <button class="btn" id="clearKey">امسح المفتاح</button>
+      </div>
+      <div class="ts" id="pmodel" style="margin-top:6px"></div>
+      <div class="privacy">ملفاتك ومفتاحك ما بيخرجوش من المتصفح. مفيش سيرفر بيستقبل حاجة — لو حطيت مفتاح، النداء بيروح للمزوّد نفسه.</div>
+    </div>
   </div>
 
   <div class="card">
@@ -501,6 +505,13 @@ async function handleFiles(files){
   reportFiles(added, notes);
 }
 
+function provSummary(){
+  const el=document.getElementById('provSum'); if(!el) return;
+  const p=PROVIDERS.find(x=>x.id===state.provider)||{label:state.provider};
+  el.textContent = getKey()
+    ? 'مفتاح محفوظ — '+p.label+'. الإجابات هتكون مصاغة باقتباس حرفي.'
+    : 'من غير مفتاح: بيشتغل بوضع المقتطفات — ارفع مستند وابدأ.';
+}
 function renderGrid(){
   document.getElementById('pgrid').innerHTML = PROVIDERS.map(p=>`
     <div class="ptile ${p.id===state.provider?'on':''}" data-id="${p.id}">
@@ -513,12 +524,22 @@ function renderGrid(){
   });
   const p=PROVIDERS.find(x=>x.id===state.provider);
   document.getElementById('pmodel').textContent='الموديل: '+p.model+' — '+p.base;
+  provSummary();
 }
 document.getElementById('key').addEventListener('input',e=>{
   localStorage.setItem('madarek_key_'+state.provider, e.target.value.trim());
   say('keyMsg','','');
+  provSummary();
 });
-document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; say('keyMsg','المفتاح اتشال — الأسئلة هتشتغل بوضع المقتطفات.','ok'); };
+document.getElementById('provToggle').onclick=function(){
+  const b=document.getElementById('provBody');
+  const open = b.style.display==='none';
+  b.style.display = open?'block':'none';
+  this.setAttribute('aria-expanded', open?'true':'false');
+  this.textContent = open?'اقفل الإعدادات ▴':'اختار مزوّد وحط مفتاح ▾';
+  if(open){ const k=document.getElementById('key'); if(k) k.value=getKey(); }
+};
+document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; say('keyMsg','المفتاح اتشال — الأسئلة هتشتغل بوضع المقتطفات.','ok'); provSummary(); };
 function syncSend(){
   const b=document.getElementById('send'), q=document.getElementById('q');
   if(!b||!q) return;
