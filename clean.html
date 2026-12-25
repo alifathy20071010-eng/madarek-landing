@@ -133,11 +133,15 @@ textarea{min-height:64px;resize:vertical}
     </div>
     
     <div class="ts" id="stat" style="margin-top:8px"></div>
+    <div class="ts" id="saveWarn" style="color:#B54708;display:none"></div>
     <div class="tools" id="tools">
       <button class="btn" id="btnCalc">حاسبة اللوائح</button>
       <button class="btn" id="btnFaq">الأسئلة الشائعة</button>
       <button class="btn" id="btnCmp">مقارنة نسختين</button>
       <button class="btn" id="btnLaw">مقارنة بقانون العمل</button>
+      <button class="btn" id="btnExport">تصدير نسخة من الكورس</button>
+      <button class="btn" id="btnImport">استيراد كورس</button>
+      <input type="file" id="importFile" accept=".json" hidden>
     </div>
     <div id="calcPanel" class="panel" style="display:none"></div>
     <div id="faqPanel" class="panel" style="display:none"></div>
@@ -505,7 +509,28 @@ addDoc = function(title, pages){
   saveDocs(); refreshEmpty();
 };
 function saveDocs(){
-  try{ localStorage.setItem('madarek_docs', JSON.stringify(state.raw)); }catch(e){ /* الحجم أكبر من المتاح */ }
+  const w=document.getElementById('saveWarn');
+  try{
+    localStorage.setItem('madarek_docs', JSON.stringify(state.raw));
+    if(w) w.style.display='none';
+  }catch(e){
+    if(w){ w.style.display='block';
+      w.textContent='المتصفح مفيش فيه مساحة كافية لحفظ الكورس — نزّل نسخة احتياطية بـ«تصدير نسخة من الكورس». الجلسة شغالة عادي.'; }
+  }
+}
+function exportCorpus(){
+  const blob=new Blob([JSON.stringify({v:1, docs:state.raw||[]}, null, 1)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='madarek-corpus.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+async function importCorpus(file){
+  const txt=await file.text();
+  let data;
+  try{ data=JSON.parse(txt); }catch(e){ alert('الملف مش JSON سليم'); return; }
+  const docs=(data && data.docs) || (Array.isArray(data)?data:[]);
+  if(!docs.length){ alert('مفيش مستندات في الملف'); return; }
+  docs.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
+  buildIndex(); refreshEmpty();
 }
 function restoreDocs(){
   let raw=[];
@@ -783,6 +808,11 @@ document.getElementById('btnLaw').onclick = function(){
   };
 };
 
+document.getElementById('btnExport').onclick=exportCorpus;
+document.getElementById('btnImport').onclick=function(){ document.getElementById('importFile').click(); };
+document.getElementById('importFile').addEventListener('change', function(e){
+  const f=e.target.files[0]; if(f) importCorpus(f); e.target.value='';
+});
 setInterval(function(){
   document.querySelectorAll('#thread .ans').forEach(function(box){
     if(box.dataset.letterHooked) return;
