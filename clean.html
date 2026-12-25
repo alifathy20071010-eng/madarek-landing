@@ -108,8 +108,8 @@ textarea{min-height:64px;resize:vertical}
   #key{min-width:0!important;flex:1 1 100%!important}
   #clearKey{flex:1 1 100%}
   .row>.btn{flex:1 1 auto}
-  .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .tools .btn{width:100%;padding:11px 8px;font-size:13px}
+  #tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #tools .btn{width:100%;padding:11px 8px;font-size:13px}
   #send{padding:11px 18px}
   textarea{min-height:74px}
   h2{font-size:16px}
@@ -400,6 +400,7 @@ async function ask(){
   const box=document.createElement('div'); box.className='ans';
   box.innerHTML=`<div class="q">${esc(q)}</div><div class="body ts">بيدوّر…</div>`;
   thread.prepend(box);
+  bringIntoView(box);
   try{
     const hits=bm25(q,5);
     if(!hits.length){ box.querySelector('.body').textContent='مفيش مستندات مطابقة لسؤالك.'; btn.disabled=false; return; }
@@ -433,7 +434,8 @@ async function ask(){
     html+=`<div class="conf ${conf.label}">${esc(conf.text)}</div>`;
     if(err) html+=`<div class="err">${esc(err)}</div>`;
     box.innerHTML=html;
-  }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; }
+    bringIntoView(box);
+  }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; bringIntoView(box); }
   state.busy=false; btn.textContent='اسأل'; syncSend();
 }
 
@@ -540,6 +542,13 @@ document.getElementById('provToggle').onclick=function(){
   if(open){ const k=document.getElementById('key'); if(k) k.value=getKey(); }
 };
 document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; say('keyMsg','المفتاح اتشال — الأسئلة هتشتغل بوضع المقتطفات.','ok'); provSummary(); };
+function bringIntoView(el){
+  /* على الموبايل الإجابة بتطلع تحت الطيّة — نقرّبها للعين بدل ما المستخدم يفتكر إن مفيش حاجة حصلت */
+  try{
+    const r=el.getBoundingClientRect();
+    if(r.top > window.innerHeight-140 || r.top < 0) el.scrollIntoView({behavior:'smooth', block:'center'});
+  }catch(e){}
+}
 function syncSend(){
   const b=document.getElementById('send'), q=document.getElementById('q');
   if(!b||!q) return;
@@ -641,7 +650,7 @@ function refreshEmpty(){
     b.disabled=!has; b.classList.toggle('on', has);
     if(has) b.onclick=function(){ document.getElementById('q').value=b.textContent.trim(); ask(); };
   });
-  const t=document.getElementById('tools'); if(t) t.style.display = has?'flex':'none';
+  const t=document.getElementById('tools'); if(t) t.style.display = has?'':'none';
 }
 state.raw = state.raw || [];
 const _addDoc = addDoc;
