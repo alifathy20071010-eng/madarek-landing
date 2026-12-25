@@ -508,15 +508,43 @@ addDoc = function(title, pages){
   if(!state.raw.some(function(d){ return d.title===title; })) state.raw.push({title:title, pages:pages});
   saveDocs(); refreshEmpty();
 };
-function saveDocs(){
+let IDB=null;
+function idbOpen(){
+  return new Promise(function(res, rej){
+    if(IDB) return res(IDB);
+    if(!window.indexedDB) return rej(new Error('no idb'));
+    const r=indexedDB.open('madarek',1);
+    r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); };
+    r.onsuccess=function(){ IDB=r.result; res(IDB); };
+    r.onerror=function(){ rej(r.error||new Error('idb')); };
+  });
+}
+function warnSave(msg){
   const w=document.getElementById('saveWarn');
-  try{
-    localStorage.setItem('madarek_docs', JSON.stringify(state.raw));
-    if(w) w.style.display='none';
-  }catch(e){
-    if(w){ w.style.display='block';
-      w.textContent='المتصفح مفيش فيه مساحة كافية لحفظ الكورس — نزّل نسخة احتياطية بـ«تصدير نسخة من الكورس». الجلسة شغالة عادي.'; }
-  }
+  if(!w) return;
+  if(!msg){ w.style.display='none'; return; }
+  w.style.display='block'; w.textContent=msg;
+}
+function saveDocs(){
+  const data=state.raw||[];
+  idbOpen().then(function(db){
+    return new Promise(function(res, rej){
+      const tx=db.transaction('kv','readwrite');
+      tx.objectStore('kv').put(data,'docs');
+      tx.oncomplete=res; tx.onerror=function(){ rej(tx.error); };
+    });
+  }).then(function(){
+    warnSave('');
+    try{ localStorage.removeItem('madarek_docs'); }catch(e){}
+  }).catch(function(){
+    /* مفيش IndexedDB أو مساحة — بنرجع للتخزين الصغير ونحذّر */
+    try{
+      localStorage.setItem('madarek_docs', JSON.stringify(data));
+      warnSave('');
+    }catch(e){
+      warnSave('الكورس أكبر من مساحة المتصفح — نزّل نسخة احتياطية بـ«تصدير نسخة من الكورس» وافتحها في جهاز تاني بـ«استيراد كورس».');
+    }
+  });
 }
 function exportCorpus(){
   const blob=new Blob([JSON.stringify({v:1, docs:state.raw||[]}, null, 1)], {type:'application/json'});
@@ -532,10 +560,22 @@ async function importCorpus(file){
   docs.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
   buildIndex(); refreshEmpty();
 }
-function restoreDocs(){
+async function restoreDocs(){
   let raw=[];
-  try{ raw = JSON.parse(localStorage.getItem('madarek_docs')||'[]'); }catch(e){ raw=[]; }
+  try{
+    const db=await idbOpen();
+    raw=await new Promise(function(res){
+      const tx=db.transaction('kv','readonly');
+      const q=tx.objectStore('kv').get('docs');
+      q.onsuccess=function(){ res(q.result||[]); };
+      q.onerror=function(){ res([]); };
+    });
+  }catch(e){ raw=[]; }
+  if(!Array.isArray(raw) || !raw.length){
+    try{ raw = JSON.parse(localStorage.getItem('madarek_docs')||'[]'); }catch(e){ raw=[]; }
+  }
   if(!Array.isArray(raw) || !raw.length) return;
+  state.raw = raw.slice();
   raw.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
   buildIndex(); refreshEmpty();
 }
