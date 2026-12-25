@@ -105,7 +105,8 @@ textarea{min-height:64px;resize:vertical}
   header{padding:9px 10px;gap:8px}
   header .lg{font-size:15px}
   .card{padding:12px 12px;border-radius:12px}
-  #key{min-width:0!important;flex:1 1 100%}
+  #key{min-width:0!important;flex:1 1 100%!important}
+  #clearKey{flex:1 1 100%}
   .row>.btn{flex:1 1 auto}
   .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .tools .btn{width:100%;padding:11px 8px;font-size:13px}
@@ -674,9 +675,9 @@ function exportCorpus(){
 async function importCorpus(file){
   const txt=await file.text();
   let data;
-  try{ data=JSON.parse(txt); }catch(e){ alert('الملف مش JSON سليم'); return; }
+  try{ data=JSON.parse(txt); }catch(e){ say('fileMsg','الملف ده مش نسخة كورس سليمة (JSON غير صالح).','bad'); return; }
   const docs=(data && data.docs) || (Array.isArray(data)?data:[]);
-  if(!docs.length){ alert('مفيش مستندات في الملف'); return; }
+  if(!docs.length){ say('fileMsg','الملف سليم بس مفيش جواه مستندات.','warn'); return; }
   docs.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
   buildIndex(); refreshEmpty();
 }
@@ -856,7 +857,7 @@ function captureAnswer(box){
     sources: [].slice.call(box.querySelectorAll('.schip')).map(function(s){ return s.textContent.trim(); })};
 }
 function openLetter(){
-  if(!lastAnswer){ alert('اسأل سؤال الأول.'); return; }
+  if(!lastAnswer){ say('fileMsg','اسأل سؤال الأول عشان تصدّر إجابة معتمدة.','warn'); return; }
   const m=document.createElement('div'); m.className='mdl';
   m.innerHTML='<div class="sheet"><h4 style="margin:0 0 6px;font-size:18px">تحويل الإجابة لخطاب رسمي</h4>'
     + '<input id="ltName" placeholder="اسم الموظف"><input id="ltRole" placeholder="الوظيفة (اختياري)">'
