@@ -94,6 +94,26 @@ textarea{min-height:64px;resize:vertical}
   .exbtn,.panel,.card,.mdl input,.mdl textarea{font-size:16px}
   .row{font-size:16px}
 }
+.msg-ok{color:var(--ok)}.msg-warn{color:#B54708}.msg-bad{color:var(--bad)}
+.msg{padding:7px 10px;border-radius:8px;font-size:12.5px;margin-top:8px;display:none}
+.msg.show{display:block}
+.msg.ok{background:var(--ok-bg);border:1px solid #CDEBD8;color:var(--ok)}
+.msg.warn{background:var(--warn-bg);border:1px solid #F6E3B8;color:var(--warn)}
+.msg.bad{background:var(--bad-bg);border:1px solid #F6C9C6;color:var(--bad)}
+@media(max-width:420px){
+  .wrap{padding:10px}
+  header{padding:9px 10px;gap:8px}
+  header .lg{font-size:15px}
+  .card{padding:12px 12px;border-radius:12px}
+  #key{min-width:0!important;flex:1 1 100%}
+  .row>.btn{flex:1 1 auto}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tools .btn{width:100%;padding:11px 8px;font-size:13px}
+  #send{padding:11px 18px}
+  textarea{min-height:74px}
+  h2{font-size:16px}
+  .dchip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -114,6 +134,7 @@ textarea{min-height:64px;resize:vertical}
       <button class="btn" id="clearKey">امسح المفتاح</button>
     </div>
     <div class="ts" id="pmodel" style="margin-top:6px"></div>
+    <div id="keyMsg" class="msg" role="status" aria-live="polite"></div>
     <div class="privacy">ملفاتك ومفتاحك ما بيخرجوش من المتصفح. مفيش سيرفر بيستقبل حاجة — لو حطيت مفتاح، النداء بيروح للمزوّد نفسه.</div>
   </div>
 
@@ -121,6 +142,7 @@ textarea{min-height:64px;resize:vertical}
     <h2>٢) المستندات</h2>
     <p class="ts">فيه ارفع لائحة أو عقد PDF — بيتفهرس على جهازك، ومفيش أي ملف محمّل مع الصفحة.</p>
     <div class="drop" id="drop">اسحب PDF هنا أو اضغط للاختيار</div>
+    <div id="fileMsg" class="msg" role="status" aria-live="polite"></div>
     <input type="file" id="file" accept=".pdf,.txt,.md" multiple hidden>
     <input type="text" id="docTitle" placeholder="اسم المستند (اختياري — يظهر في المصادر والتعارض)"
       style="width:100%;margin-top:10px;padding:11px 13px;border:1px solid #EAEFF5;border-radius:12px;font:inherit;font-size:15px">
@@ -193,7 +215,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const state = {provider:'gemini', docs:[], chunks:[]};
+const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const AR_MAP = {'\u0623':'\u0627','\u0625':'\u0627','\u0622':'\u0627','\u0671':'\u0627','\u0649':'\u064A','\u0626':'\u064A','\u0624':'\u0648','\u0629':'\u0647'};
@@ -262,16 +284,39 @@ function renderDocs(){
   document.getElementById('docs').innerHTML = state.docs.map(d=>`<span class="dchip">${esc(d.title)} · ${d.pages} صفحة <button class="del" data-t="${esc(d.title)}" title="حذف">×</button></span>`).join('');
   document.querySelectorAll('#docs .del').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); dropDoc(b.dataset.t); }; });
   document.getElementById('stat').textContent = `${state.docs.length} مستند · ${state.chunks.length} مقطع مفهرس`;
+  const h=document.getElementById('hint');
+  if(h) h.textContent = state.chunks.length ? 'اسأل عن أي بند — الإجابة بتيجي بمصادر وأرقام صفحات.' : 'ارفع لائحة الأول وبعدين اسأل';
 }
 function getKey(){ return localStorage.getItem('madarek_key_'+state.provider) || ''; }
+function say(id, text, kind){
+  const el=document.getElementById(id); if(!el) return;
+  el.className='msg'+(text?' show '+kind:'');
+  el.textContent=text||'';
+}
+function keyName(){ const p=PROVIDERS.find(x=>x.id===state.provider); return p?p.label:state.provider; }
+function classify(e){
+  /* a provider failure the customer can act on, in his words, not the API's */
+  const m=(e&&e.message)||'';
+  if(e&&e.kind) return e;
+  if(/^429|quota|rate.?limit/i.test(m)) return {kind:'quota', text:'الحصة المجانية خلصت مؤقتًا عند '+keyName()+'. جرّب تاني بعد شوية أو بدّل المزوّد.'};
+  if(/^401|^403|API key not valid|API_KEY_INVALID|invalid.?api.?key|unauthor/i.test(m))
+    return {kind:'key', text:'المفتاح مرفوض من '+keyName()+'. اتأكد إنه كامل ومفعّل، أو امسحه وجرّب مزوّد تاني.'};
+  if(/^400/.test(m)) return {kind:'key', text:keyName()+' رفض الطلب (400). غالبًا المفتاح غلط أو الموديل مش متاح لحسابك.'};
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))
+    return {kind:'net', text:'مفيش اتصال ب'+keyName()+'. اتأكد من النت، أو اسأل من غير مفتاح وهتعرض المقاطع.'};
+  if(/abort/i.test(m)) return {kind:'timeout', text:keyName()+' اتأخر أكتر من 45 ثانية. جرّب سؤال أقصر.'};
+  return {kind:'other', text:'النداء فشل: '+m.slice(0,160)};
+}
 async function callProvider(system, user){
   const p = PROVIDERS.find(x=>x.id===state.provider); const key=getKey();
   if(!key) return null;
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),45000);
   if(p.kind==='gemini'){
     const r = await fetch(`${p.base}/models/${p.model}:generateContent?key=${encodeURIComponent(key)}`,{
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
-        generationConfig:{temperature:0, maxOutputTokens:900}})});
+        generationConfig:{temperature:0, maxOutputTokens:900}}), signal:ctl.signal});
+    clearTimeout(t);
     if(!r.ok) throw new Error('Gemini: '+r.status+' '+(await r.text()).slice(0,160));
     const d = await r.json();
     return (d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts||[]).map(x=>x.text||'').join('');
@@ -279,7 +324,8 @@ async function callProvider(system, user){
   if(p.kind==='claude'){
     const r = await fetch(`${p.base}/messages`,{method:'POST',
       headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body: JSON.stringify({model:p.model, max_tokens:900, system, messages:[{role:'user',content:user}]})});
+      body: JSON.stringify({model:p.model, max_tokens:900, system, messages:[{role:'user',content:user}]}), signal:ctl.signal});
+    clearTimeout(t);
     if(!r.ok) throw new Error('Claude: '+r.status+' '+(await r.text()).slice(0,160));
     const d = await r.json(); return (d.content||[]).map(c=>c.text||'').join('');
   }
@@ -287,7 +333,8 @@ async function callProvider(system, user){
   const r = await fetch(`${base}/chat/completions`,{method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
     body: JSON.stringify({model:p.model, temperature:0, max_tokens:900,
-      messages:[{role:'system',content:system},{role:'user',content:user}]})});
+      messages:[{role:'system',content:system},{role:'user',content:user}]}), signal:ctl.signal});
+  clearTimeout(t);
   if(!r.ok) throw new Error(p.label+': '+r.status+' '+(await r.text()).slice(0,160));
   const d = await r.json();
   return (d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||'';
@@ -330,8 +377,20 @@ function esc(s){ return (s||'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<
 
 async function ask(){
   const q=document.getElementById('q').value.trim();
-  if(!q) return;
-  const btn=document.getElementById('send'); btn.disabled=true;
+  const btn=document.getElementById('send');
+  if(!q){
+    document.getElementById('q').focus();
+    document.getElementById('hint').textContent='اكتب سؤالك الأول — مثال: كم يوم إجازة سنوية؟';
+    return;
+  }
+  if(!state.chunks.length){
+    const box0=document.createElement('div'); box0.className='ans';
+    box0.innerHTML=`<div class="q">${esc(q)}</div><div class="banner">لسه مفيش مستند مفهرس. ارفع لائحة أو عقد PDF فوق، وبعد ما يتفهرس اسأل تاني.</div>`;
+    document.getElementById('thread').prepend(box0);
+    document.getElementById('drop').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  state.busy=true; btn.disabled=true; btn.textContent='بيدوّر…';
   const thread=document.getElementById('thread');
   const box=document.createElement('div'); box.className='ans';
   box.innerHTML=`<div class="q">${esc(q)}</div><div class="body ts">بيدوّر…</div>`;
@@ -357,40 +416,88 @@ async function ask(){
         if(kept.length){ answer=kept.join(' '); mode='model'; }
         else { err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.'; }
       }
-    }catch(e){ err='النداء فشل: '+e.message; }
+    }catch(e){ const c=classify(e); err=c.text; say('keyMsg', (c.kind==='key'||c.kind==='quota')?c.text:'', c.kind==='quota'?'warn':'bad'); }
     if(!answer){
       answer = hits.slice(0,3).map((h,i)=>`«${esc(h.ch.text.slice(0,220))}…» [${i+1}]`).join(' ');
     }
     const conf=confidenceOf(cited);
     let html=`<div class="q">${esc(q)}</div>`;
-    if(mode==='extractive') html+=`<div class="banner">وضع المقتطفات — مفيش مفتاح مزوّد، فالمقاطع هي الإجابة بأرقام صفحاتها.</div>`;
+    if(mode==='extractive') html+=`<div class="banner">${getKey()?'وضع المقتطفات — النداء للمزوّد ما نجحش، فالمقاطع هي الإجابة بأرقام صفحاتها.':'وضع المقتطفات — مفيش مفتاح مزوّد، فالمقاطع هي الإجابة بأرقام صفحاتها.'}</div>`;
     html+=`<div class="body">${answer.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="cite">${n}</span>`)}</div>`;
     html+=`<div class="srcline">`+hits.map((h,i)=>`<span class="schip">[${i+1}] ${esc(h.ch.title)} · صفحة ${h.ch.page}</span>`).join('')+`</div>`;
     html+=`<div class="conf ${conf.label}">${esc(conf.text)}</div>`;
     if(err) html+=`<div class="err">${esc(err)}</div>`;
     box.innerHTML=html;
   }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; }
-  btn.disabled=false;
+  state.busy=false; btn.textContent='اسأل'; syncSend();
 }
 
-async function readPdf(file){
+const MAX_PAGES=400;
+async function readPdf(file, onPage){
   const buf=await file.arrayBuffer();
-  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
-  const pages=[];
-  for(let i=1;i<=pdf.numPages;i++){
+  let pdf;
+  try{ pdf=await pdfjsLib.getDocument({data:buf}).promise; }
+  catch(e){
+    const m=(e&&e.message)||'';
+    const x=new Error('');
+    x.kind=(e&&e.name==='PasswordException')||/password/i.test(m)?'locked':'corrupt';
+    throw x;
+  }
+  const total=pdf.numPages, upto=Math.min(total,MAX_PAGES), pages=[];
+  for(let i=1;i<=upto;i++){
     const page=await pdf.getPage(i); const tc=await page.getTextContent();
     pages.push(tc.items.map(it=>it.str).join(' '));
+    if(onPage && i%5===0) onPage(i,upto);
   }
-  return pages;
+  return {pages, total, upto};
+}
+function charsIn(pages){ return pages.reduce((a,p)=>a+(p||'').trim().length,0); }
+async function readOneFile(f, notes){
+  /* one place that decides whether a file can be indexed, and says why not */
+  const base=f.name.replace(/\.[^.]+$/,'');
+  try{
+    if(!/\.pdf$/i.test(f.name) && !/\.(txt|md)$/i.test(f.name)){
+      notes.push(f.name+': نوع ملف مش مدعوم (PDF أو TXT بس).'); return null;
+    }
+    if(f.size > 40*1024*1024){ notes.push(f.name+': أكبر من 40 ميجا — قسّمه أو اضغطه.'); return null; }
+    if(/\.pdf$/i.test(f.name)){
+      say('fileMsg','بقرا '+f.name+'…','warn');
+      const got=await readPdf(f, (i,n)=>say('fileMsg',`بقرا ${f.name} — صفحة ${i} من ${n}`,'warn'));
+      if(charsIn(got.pages) < 120){
+        notes.push(f.name+': الملف صور مش نص (مفيش طبقة نص) — مش هينفع أقراه. محتاج PDF بنص، أو تعمله OCR الأول.');
+        return null;
+      }
+      if(got.total>MAX_PAGES) notes.push(f.name+`: الملف ${got.total} صفحة — فهرست أول ${MAX_PAGES} صفحة بس.`);
+      return {pages:got.pages, base:base};
+    }
+    const text=await f.text();
+    if((text||'').trim().length < 40){ notes.push(f.name+': الملف فاضي أو نصه قليل جدًا.'); return null; }
+    return {pages:[text], base:base};
+  }catch(e){
+    if(e.kind==='locked') notes.push(f.name+': الملف محمي بكلمة سر — افتحه وشيل الحماية الأول.');
+    else if(e.kind==='corrupt') notes.push(f.name+': الملف تالف أو مش PDF سليم.');
+    else notes.push(f.name+': مقدرتش أقراه ('+((e&&e.message)||'خطأ غير معروف').slice(0,80)+').');
+    return null;
+  }
+}
+function reportFiles(added, notes){
+  const ok = added? `اتفهرس ${added} مستند — ${state.chunks.length} مقطع.` : '';
+  const bad = notes.join(' · ');
+  if(bad) say('fileMsg', (ok?ok+' ':'')+bad, added?'warn':'bad');
+  else if(ok) say('fileMsg', ok, 'ok');
+  else say('fileMsg','', '');
 }
 async function handleFiles(files){
+  const typedTitle=(document.getElementById('docTitle').value||'').trim();
+  const notes=[]; let added=0;
   for(const f of files){
-    try{
-      if(/\.pdf$/i.test(f.name)){ const pages=await readPdf(f); addDoc(f.name.replace(/\.pdf$/i,''), pages); }
-      else { const text=await f.text(); addDoc(f.name.replace(/\.[^.]+$/,''), [text]); }
-    }catch(e){ alert('مقدرتش أقرا '+f.name+': '+e.message); }
+    const got=await readOneFile(f, notes);
+    if(!got) continue;
+    addDoc(typedTitle || got.base, got.pages); added++;
   }
+  if(typedTitle && added) document.getElementById('docTitle').value='';
   buildIndex();
+  reportFiles(added, notes);
 }
 
 function renderGrid(){
@@ -408,8 +515,20 @@ function renderGrid(){
 }
 document.getElementById('key').addEventListener('input',e=>{
   localStorage.setItem('madarek_key_'+state.provider, e.target.value.trim());
+  say('keyMsg','','');
 });
-document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; };
+document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; say('keyMsg','المفتاح اتشال — الأسئلة هتشتغل بوضع المقتطفات.','ok'); };
+function syncSend(){
+  const b=document.getElementById('send'), q=document.getElementById('q');
+  if(!b||!q) return;
+  b.disabled = state.busy || !q.value.trim();
+}
+document.getElementById('q').addEventListener('input',()=>{
+  syncSend();
+  const h=document.getElementById('hint');
+  if(h && !document.getElementById('q').value.trim())
+    h.textContent = state.chunks.length ? 'اسأل عن أي بند — الإجابة بتيجي بمصادر وأرقام صفحات.' : 'ارفع لائحة الأول وبعدين اسأل';
+});
 document.getElementById('send').onclick=ask;
 document.getElementById('q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) ask(); });
 document.getElementById('drop').onclick=()=>document.getElementById('file').click();
@@ -424,6 +543,7 @@ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudf
 renderGrid();
 /* لا نحمّل أي مستندات في النسخة النضيفة */
 buildIndex();
+syncSend();
 </script>
 <script>
 /* ===== clean build: features that need no server ===== */
@@ -590,7 +710,7 @@ refreshEmpty();
 
 async function claimsForFile(file){
   let pages=[];
-  if(/\.pdf$/i.test(file.name)) pages = await readPdf(file);
+  if(/\.pdf$/i.test(file.name)){ const r = await readPdf(file); pages = r.pages; }
   else pages = [await file.text()];
   const claims=[];
   pages.forEach(function(t,i){ claims.push.apply(claims, claimsOf(t, i+1)); });
@@ -617,15 +737,16 @@ function conflictPanel(hits, existing, title){
 }
 const _handleFiles = handleFiles;
 handleFiles = async function(files){
+  const typed=(document.getElementById('docTitle').value||'').trim();
+  const notes=[]; let added=0;
   for(const f of files){
-    let got;
-    try{ got = await claimsForFile(f); }
-    catch(e){ alert('مقدرتش أقرا '+f.name+': '+e.message); continue; }
-    const typed=(document.getElementById('docTitle').value||'').trim();
-    const title=typed || f.name.replace(/\.[^.]+$/,'');
-    if(typed) document.getElementById('docTitle').value='';
+    const got = await readOneFile(f, notes);
+    if(!got) continue;
+    const title=typed || got.base;
+    const claims=[];
+    got.pages.forEach(function(t,i){ claims.push.apply(claims, claimsOf(t, i+1)); });
     const existing = allClaims();
-    const hits = got.claims.filter(function(c){ return existing[c.topic] && existing[c.topic].value!==c.value; });
+    const hits = claims.filter(function(c){ return existing[c.topic] && existing[c.topic].value!==c.value; });
     if(hits.length){
       const ok = await conflictPanel(hits, existing, title);
       if(ok==='cancel') continue;
@@ -635,10 +756,12 @@ handleFiles = async function(files){
         renderDocs(); refreshEmpty();
       }
     }
-    addDoc(title, got.pages);
+    addDoc(title, got.pages); added++;
   }
+  if(typed && added) document.getElementById('docTitle').value='';
   buildIndex();
   refreshEmpty();
+  reportFiles(added, notes);
 };
 
 const GROUPS = [
