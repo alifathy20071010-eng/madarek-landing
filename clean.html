@@ -63,6 +63,8 @@ textarea{min-height:64px;resize:vertical}
 .empty .etext{color:#64748B;margin-top:6px;line-height:1.9;font-size:15px}
 .empty .etext.small{font-size:13.5px;color:#94A3B8}
 .exq{margin-top:10px}
+.dchip .del{border:0;background:transparent;color:#94A3B8;font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
+.dchip .del:hover{color:#B42318}
 .exbtn{display:block;width:100%;text-align:right;margin:6px 0;padding:11px 14px;border:1px solid #EAEFF5;border-radius:12px;
   background:#F8FAFC;color:#94A3B8;font:inherit;font-size:15px;cursor:not-allowed}
 .exbtn.on{background:#fff;color:#0F172A;cursor:pointer;border-color:#BAE6FD}
@@ -120,6 +122,8 @@ textarea{min-height:64px;resize:vertical}
     <p class="ts">فيه ارفع لائحة أو عقد PDF — بيتفهرس على جهازك، ومفيش أي ملف محمّل مع الصفحة.</p>
     <div class="drop" id="drop">اسحب PDF هنا أو اضغط للاختيار</div>
     <input type="file" id="file" accept=".pdf,.txt,.md" multiple hidden>
+    <input type="text" id="docTitle" placeholder="اسم المستند (اختياري — يظهر في المصادر والتعارض)"
+      style="width:100%;margin-top:10px;padding:11px 13px;border:1px solid #EAEFF5;border-radius:12px;font:inherit;font-size:15px">
     <div class="docs" id="docs"></div>
     <div id="emptyState" class="empty">
       <div class="eicon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" style="margin:0 auto"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke-linejoin="round"/><path d="M14 3v5h5" stroke-linejoin="round"/></svg></div>
@@ -251,7 +255,8 @@ function addDoc(title, pages){
   renderDocs();
 }
 function renderDocs(){
-  document.getElementById('docs').innerHTML = state.docs.map(d=>`<span class="dchip">${esc(d.title)} · ${d.pages} صفحة</span>`).join('');
+  document.getElementById('docs').innerHTML = state.docs.map(d=>`<span class="dchip">${esc(d.title)} · ${d.pages} صفحة <button class="del" data-t="${esc(d.title)}" title="حذف">×</button></span>`).join('');
+  document.querySelectorAll('#docs .del').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); dropDoc(b.dataset.t); }; });
   document.getElementById('stat').textContent = `${state.docs.length} مستند · ${state.chunks.length} مقطع مفهرس`;
 }
 function getKey(){ return localStorage.getItem('madarek_key_'+state.provider) || ''; }
@@ -492,8 +497,30 @@ function refreshEmpty(){
   });
   const t=document.getElementById('tools'); if(t) t.style.display = has?'flex':'none';
 }
+state.raw = state.raw || [];
 const _addDoc = addDoc;
-addDoc = function(title, pages){ _addDoc(title, pages); refreshEmpty(); };
+addDoc = function(title, pages){
+  _addDoc(title, pages);
+  if(!state.raw.some(function(d){ return d.title===title; })) state.raw.push({title:title, pages:pages});
+  saveDocs(); refreshEmpty();
+};
+function saveDocs(){
+  try{ localStorage.setItem('madarek_docs', JSON.stringify(state.raw)); }catch(e){ /* الحجم أكبر من المتاح */ }
+}
+function restoreDocs(){
+  let raw=[];
+  try{ raw = JSON.parse(localStorage.getItem('madarek_docs')||'[]'); }catch(e){ raw=[]; }
+  if(!Array.isArray(raw) || !raw.length) return;
+  raw.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
+  buildIndex(); refreshEmpty();
+}
+function dropDoc(title){
+  state.raw = (state.raw||[]).filter(function(d){ return d.title!==title; });
+  state.docs = state.docs.filter(function(d){ return d.title!==title; });
+  state.chunks = state.chunks.filter(function(c){ return c.title!==title; });
+  saveDocs(); buildIndex(); renderDocs(); refreshEmpty();
+}
+restoreDocs();
 refreshEmpty();
 
 async function claimsForFile(file){
@@ -529,7 +556,9 @@ handleFiles = async function(files){
     let got;
     try{ got = await claimsForFile(f); }
     catch(e){ alert('مقدرتش أقرا '+f.name+': '+e.message); continue; }
-    const title=f.name.replace(/\.[^.]+$/,'');
+    const typed=(document.getElementById('docTitle').value||'').trim();
+    const title=typed || f.name.replace(/\.[^.]+$/,'');
+    if(typed) document.getElementById('docTitle').value='';
     const existing = allClaims();
     const hits = got.claims.filter(function(c){ return existing[c.topic] && existing[c.topic].value!==c.value; });
     if(hits.length){
