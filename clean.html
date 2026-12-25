@@ -711,7 +711,7 @@ document.getElementById('btnLaw').onclick = function(){
         if(c.value>rule.max){ st='bad'; ar='مخالف'; note='اللائحة '+c.value+' '+c.unit+' والحد الأقصى فى القانون '+rule.max+' '+rule.unit; }
         else { st='ok'; ar='مطابق'; note='فى حدود الحد الأقصى ('+rule.max+' '+rule.unit+')'; }
       } else if(rule.kind==='min'){
-        lawVal=rule.floor;
+        lawVal=rule.standard;
         if(c.value<rule.floor){ st='bad'; ar='أقل من الحد القانوني'; note='اللائحة '+c.value+' '+c.unit+' والحد الأدنى فى القانون '+rule.floor+' '+rule.unit; }
         else if(c.value<rule.standard){ st='warn'; ar='يحتاج مراجعة قانونية'; note='يستوفى الحد الأدنى ('+rule.floor+') لكن أقل من '+rule.standard+(rule.tiers?' — '+rule.tiers:''); }
         else { st='ok'; ar='مطابق'; note='يستوفى '+rule.standard+' '+rule.unit+' أو أكتر'; }
