@@ -242,6 +242,13 @@ function stem(w){
 }
 function tokens(t){ return norm(t).split(' ').filter(w=>w.length>1 && !STOP.has(w)).map(stem); }
 
+function clipQuote(t, n){
+  t=(t||'').trim();
+  if(t.length<=n) return t;
+  const head=t.slice(0,n);
+  const cut=Math.max(head.lastIndexOf('. '), head.lastIndexOf('، '), head.lastIndexOf('؛ '), head.lastIndexOf('\n'));
+  return (cut>n*0.5 ? head.slice(0,cut+1) : head).trim()+'…';
+}
 function buildIndex(){
   const df = Object.create(null); let total=0;
   state.chunks.forEach(ch=>{
@@ -268,7 +275,17 @@ function bm25(q, limit){
     if(s>0) scored.push({ch,score:s});
   });
   scored.sort((a,b)=>b.score-a.score);
-  return scored.slice(0,limit);
+  const pool=scored.slice(0,Math.max(limit,8));
+  /* إعادة ترتيب بكلمات السؤال: المقطع اللي فيه كلمات السؤال النادرة أقرب للإجابة
+     من مقطع طويل بيشارك كلمة عامة زي «إجازة». */
+  const uniq=[...new Set(qt)];
+  pool.forEach(h=>{
+    const t=new Set(Object.keys(h.ch.tf||{}));
+    const cov=uniq.length? uniq.filter(w=>t.has(w)).length/uniq.length : 0;
+    h.final=h.score*(0.5+cov);
+  });
+  pool.sort((a,b)=>b.final-a.final);
+  return pool.slice(0,limit);
 }
 
 function addDoc(title, pages){
@@ -445,7 +462,7 @@ async function ask(){
       }
     }catch(e){ const c=classify(e); err=c.text; say('keyMsg', (c.kind==='key'||c.kind==='quota')?c.text:'', c.kind==='quota'?'warn':'bad'); }
     if(!answer){
-      answer = hits.slice(0,3).map((h,i)=>`«${esc(h.ch.text.slice(0,220))}…» [${i+1}]`).join(' ');
+      answer = hits.slice(0,3).map((h,i)=>`«${esc(clipQuote(h.ch.text,400))}…» [${i+1}]`).join(' ');
     }
     const conf=confidenceOf(cited);
     let html=`<div class="q">${esc(q)}</div>`;
