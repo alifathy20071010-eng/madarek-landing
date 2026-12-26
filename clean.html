@@ -415,13 +415,19 @@ async function ask(){
       const raw=await callProvider(SYSTEM, `المقاطع:\n${ctx}\n\nالسؤال: ${q}`);
       if(raw){
         const parts=raw.split(/(?<=[.؟!])\s+/); const kept=[];
+        const norm=s=>(s||'').replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660));
         parts.forEach(s=>{
           const m=s.match(/«([^»]{8,400})»/);
-          if(!m){ return; }
           const n=(s.match(/\[(\d{1,2})\]/)||[])[1];
           const idx=n?parseInt(n,10)-1:0;
           const target=hits[idx]?hits[idx].ch.text:'';
-          if(coverage(m[1], target)>=0.8) kept.push(s);
+          if(m){ if(coverage(m[1], target)>=0.8) kept.push(s); return; }
+          /* no quote: keep the sentence when it cites a chunk and every number in
+             it is printed there. Without this the app deletes every sentence the
+             model writes in its own words, which is what forces the chunk dump. */
+          if(!n) return;
+          const nums=(s.match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
+          if(nums.length && nums.every(x=>norm(target).includes(norm(x)))) kept.push(s);
         });
         if(kept.length){ answer=kept.join(' '); mode='model'; }
         else { err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.'; }
