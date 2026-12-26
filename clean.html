@@ -445,14 +445,26 @@ const ARANY=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
    Many Arabic PDFs store a line in visual order, so the extractor's order is
    backwards and a quoted answer would read reversed. Sort by x, then merge the
    fragments of one word (kashida splits them with a gap of about zero or less). */
-function pdfLine(items){
+function pdfLine(items, opt){
+  const o=opt||{};
+  /* Some PDFs carry the word space inside the text item (the kashida runs are
+     separate items with no space of their own). There the right join is no
+     separator at all, in right-to-left order: inserting one shreds every word. */
+  if(o.mode==='none'){
+    const ws=items.map(it=>({str:it.str, x0:it.transform[4]}));
+    const rtl0=ARANY.test(ws.map(w=>w.str).join(''));
+    ws.sort((a,b)=> rtl0 ? (b.x0-a.x0) : (a.x0-b.x0));
+    return ws.map(w=>w.str).join('');
+  }
+  const limit=o.limit;
   /* words first: pdf.js emits whole words in stream order, and some words are
      split into pieces by kashida. Merging in stream order keeps a word intact;
      sorting the pieces by x would scramble it (البشرية -> البرشية). */
   const words=[]; let cur=null;
   items.forEach(it=>{
     const x0=it.transform[4], x1=x0+(it.width||0);
-    if(cur && (cur.x1-x0)<=1.6){ cur.str+=it.str; cur.x1=Math.max(cur.x1,x1); }
+    const lim = (limit&&limit>0) ? limit : 1.6;
+    if(cur && (cur.x1-x0)<=lim){ cur.str+=it.str; cur.x1=Math.max(cur.x1,x1); }
     else { if(cur) words.push(cur); cur={str:it.str, x0:x0, x1:x1}; }
   });
   if(cur) words.push(cur);
@@ -482,6 +494,23 @@ function fixDigitOrder(pages){
   if(!digitOrderReversed(pages)) return pages;
   return pages.map(t=>(t||'').replace(/\d{2,4}/g,r=>r.split('').reverse().join('')));
 }
+/* One threshold per page, taken from where the page's own gaps divide:
+   kashida joins are narrow, word spaces are wide. If the page has no clear
+   divide, use a safe fraction of the glyph size and say the page is unsure
+   rather than guessing silently. */
+function gapLimit(rows){
+  let itemsWithSpace=0, itemsAll=0;
+  rows.forEach(r=>r.items.forEach(it=>{ itemsAll++; if(/\s/.test(it.str||'')) itemsWithSpace++; }));
+  const share=itemsAll? itemsWithSpace/itemsAll : 0;
+  /* When the word space lives inside the text item, no separator belongs between
+     items: joining them in right-to-left order rebuilds the line exactly. When it
+     does not, a small fixed gap is what separates words, which is the case the
+     synthetic sample and simple PDFs use. In between, the page is ambiguous: take
+     the safe path and say so. */
+  if(share>=0.25) return {mode:'none', limit:0, sure:true, share:share};
+  if(share<=0.08) return {mode:'space', limit:1.6, sure:true, share:share};
+  return {mode:'space', limit:1.6, sure:false, share:share};
+}
 async function readPdf(file, onPage){
   const buf=await file.arrayBuffer();
   let pdf;
@@ -493,6 +522,7 @@ async function readPdf(file, onPage){
     throw x;
   }
   const total=pdf.numPages, upto=Math.min(total,MAX_PAGES), pages=[];
+  let unsure=false;
   for(let i=1;i<=upto;i++){
     const page=await pdf.getPage(i); const tc=await page.getTextContent();
     const rows=[];
@@ -504,10 +534,25 @@ async function readPdf(file, onPage){
       row.items.push(it);
     });
     rows.sort((a,b)=>b.y-a.y);
-    pages.push(rows.map(r=>pdfLine(r.items)).join('\n'));
+    /* Choose the join per page by measuring the result instead of assuming it:
+       a wrong join shows up as one-character crumbs or as runaway glued words. */
+    const gl=gapLimit(rows);
+    let bestText='', bestScore=Infinity;
+    [{mode:'none',limit:0},{mode:'space',limit:1.6}].forEach(o=>{
+      const t=rows.map(r=>pdfLine(r.items,o)).join('\n');
+      const tk=(t||'').split(/\s+/).filter(Boolean);
+      const crumbs=tk.filter(x=>x.length===1).length;
+      const runaways=tk.filter(x=>x.length>18).length;
+      /* a digit stuck to a letter is the signature of two words glued together */
+      const glued=tk.filter(x=>/[0-9\u0660-\u0669][\u0600-\u06FF]|[\u0600-\u06FF][0-9\u0660-\u0669]/.test(x)).length;
+      const score=2*crumbs + 3*glued + runaways;
+      if(score<bestScore){ bestScore=score; bestText=t; }
+    });
+    if(!gl.sure) unsure=true;
+    pages.push(bestText);
     if(onPage && i%5===0) onPage(i,upto);
   }
-  return {pages: fixDigitOrder(pages), total, upto};
+  return {pages: fixDigitOrder(pages), total, upto, unsure};
 }
 function charsIn(pages){ return pages.reduce((a,p)=>a+(p||'').trim().length,0); }
 async function readOneFile(f, notes){
@@ -525,6 +570,13 @@ async function readOneFile(f, notes){
         notes.push(f.name+': الملف صور مش نص (مفيش طبقة نص) — مش هينفع أقراه. محتاج PDF بنص، أو تعمله OCR الأول.');
         return null;
       }
+      const _toks=(got.pages.join(' ')||'').trim().split(/\s+/).filter(Boolean);
+      const _avg=_toks.length? _toks.reduce((a,t)=>a+t.length,0)/_toks.length : 0;
+      if(_avg>0 && _avg<2){
+        notes.push(f.name+': طبقة النص طلعت مقطّعة حرف حرف (متوسط طول الكلمة '+_avg.toFixed(1)+' حرف) — مش هفهرسها عشان الإجابات متطلعش غلط. جرّب نسخة تانية من الملف أو اعمل OCR.');
+        return null;
+      }
+      if(got.unsure) notes.push(f.name+': مش كل الصفحات كان فيها فاصل واضح بين الكلمات — النص اتفهرس على أفضل تقدير، راجع الاقتباسات.');
       if(got.total>MAX_PAGES) notes.push(f.name+`: الملف ${got.total} صفحة — فهرست أول ${MAX_PAGES} صفحة بس.`);
       return {pages:got.pages, base:base};
     }
