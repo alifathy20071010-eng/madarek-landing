@@ -120,7 +120,7 @@ textarea{min-height:64px;resize:vertical}
 <body>
 <header>
   <div class="lg"><span class="dot"></span> مدارك</div>
-  <div class="ts">نسخة تجريبية — الملفات على جهازك بس، مفيش أي بيانات محمّلة</div>
+  <div class="ts">نسخة تجريبية — الملفات على جهازك بس، مفيش أي بيانات محمّلة · <span id="build" style="font-weight:600"></span></div>
   <div class="sp"></div>
   
 </header>
@@ -220,6 +220,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
+const BUILD='build 0.10.1 · 2026-12-26 13:10';
 const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -1158,6 +1159,7 @@ document.getElementById('btnImport').onclick=function(){ document.getElementById
 document.getElementById('importFile').addEventListener('change', function(e){
   const f=e.target.files[0]; if(f) importCorpus(f); e.target.value='';
 });
+const _bEl=document.getElementById('build'); if(_bEl) _bEl.textContent=BUILD;
 setInterval(function(){
   document.querySelectorAll('#thread .ans').forEach(function(box){
     if(box.dataset.letterHooked) return;
