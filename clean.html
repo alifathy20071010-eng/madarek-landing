@@ -379,7 +379,8 @@ const SYSTEM = 'أنت مساعد معرفة عربي. جاوب من المقا�
   'لو السؤال فيه أكتر من جزء، جاوب كل جزء في سطر لوحده واذكر الرقم أو المدة في كل سطر.\n' +
   'اكتب الأرقام والنسب زي ما هي بالظبط (مثال: 50% أو خمسين بالمئة) ومتسيبش رقم من غير ما تكتبه.\n' +
   'ممنوع تنقل مقطع كامل كإجابة — استخرج الجملة اللي فيها المعلومة وبس.\n' +
-  'متسيبش جزء من السؤال من غير جواب؛ لو مش موجود اكتب: مش لاقي المعلومة في الملفات.';
+  'متسيبش جزء من السؤال من غير جواب؛ لو مش موجود اكتب: مش لاقي المعلومة في الملفات.\n' +
+  'ابدأ بسطر «خلاصة:» وجملة واحدة بكلماتك انت فيها كل الأرقام، وبعدها الاقتباسات اللي تأكدها. لو مش قادر تكتب خلاصة مؤكدة سيبها واكتب الاقتباسات بس.';
 
 function coverage(quote, target){
   const q=tokens(quote), t=new Set(tokens(target));
@@ -457,7 +458,16 @@ async function ask(){
           const nums=(s.match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
           if(nums.length && nums.every(x=>norm(target).includes(norm(x)))) kept.push(s);
         });
-        if(kept.length){ answer=kept.join(' '); mode='model'; }
+        /* خلاصة بكلمات التطبيق مش الموديل: تتقبل بس لو كل رقم فيها موجود في مقطع
+           مستشهد بيه؛ وإلا تتشال ويفضل الاقتباس لوحده. */
+        let sum='';
+        const sm=raw.match(/خلاصة\s*:\s*([^\n«]{10,300})/);
+        if(sm){
+          const all=hits.map(h=>norm(h.ch.text)).join(' ');
+          const nums=(sm[1].match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
+          if(nums.every(x=>all.includes(norm(x)))) sum=sm[1].trim()+' ';
+        }
+        if(kept.length){ answer=sum+kept.join(' '); mode='model'; }
         else { err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.'; }
       }
     }catch(e){ const c=classify(e); err=c.text; say('keyMsg', (c.kind==='key'||c.kind==='quota')?c.text:'', c.kind==='quota'?'warn':'bad'); }
