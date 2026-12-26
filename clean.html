@@ -485,6 +485,7 @@ async function ask(){
     box.innerHTML=html;
     bringIntoView(box);
   }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; bringIntoView(box); }
+  window.LAST={mode:mode, err:err||'', answer:(answer||'').slice(0,120), hits:(typeof hits!=='undefined'&&hits?hits.length:0)};
   state.busy=false; btn.textContent='اسأل'; syncSend();
 }
 
