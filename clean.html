@@ -440,6 +440,48 @@ async function ask(){
 }
 
 const MAX_PAGES=400;
+const ARANY=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+/* One line of a PDF page, rebuilt in reading order.
+   Many Arabic PDFs store a line in visual order, so the extractor's order is
+   backwards and a quoted answer would read reversed. Sort by x, then merge the
+   fragments of one word (kashida splits them with a gap of about zero or less). */
+function pdfLine(items){
+  /* words first: pdf.js emits whole words in stream order, and some words are
+     split into pieces by kashida. Merging in stream order keeps a word intact;
+     sorting the pieces by x would scramble it (البشرية -> البرشية). */
+  const words=[]; let cur=null;
+  items.forEach(it=>{
+    const x0=it.transform[4], x1=x0+(it.width||0);
+    if(cur && (cur.x1-x0)<=1.6){ cur.str+=it.str; cur.x1=Math.max(cur.x1,x1); }
+    else { if(cur) words.push(cur); cur={str:it.str, x0:x0, x1:x1}; }
+  });
+  if(cur) words.push(cur);
+  const rtl=ARANY.test(words.map(w=>w.str).join(''));
+  words.sort((a,b)=> rtl ? (b.x0-a.x0) : (a.x0-b.x0));
+  return words.map(w=>w.str).join(' ');
+}
+/* Article numbers prove a document's digits are reversed: 11 -> 21 is a +10
+   jump whose second number, reversed, is the first + 1 (that is 12 printed
+   backwards). Nothing is rewritten unless that signature repeats. */
+function digitOrderReversed(pages){
+  const nums=[];
+  pages.forEach((t,i)=>{
+    const s=(t||'').replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660));
+    const re=/الماد[هة]\s*\)?\s*(\d{1,3})\s*\)?/g; let m;
+    while((m=re.exec(s))) nums.push(parseInt(m[1],10));
+  });
+  const two=nums.filter(n=>n>=10&&n<=99); let tell=0;
+  for(let i=1;i<two.length;i++){
+    const a=two[i-1], b=two[i];
+    const rv=parseInt(String(b).split('').reverse().join(''),10);
+    if(b-a===10 && rv===a+1) tell++;
+  }
+  return tell>=4;
+}
+function fixDigitOrder(pages){
+  if(!digitOrderReversed(pages)) return pages;
+  return pages.map(t=>(t||'').replace(/\d{2,4}/g,r=>r.split('').reverse().join('')));
+}
 async function readPdf(file, onPage){
   const buf=await file.arrayBuffer();
   let pdf;
@@ -453,10 +495,19 @@ async function readPdf(file, onPage){
   const total=pdf.numPages, upto=Math.min(total,MAX_PAGES), pages=[];
   for(let i=1;i<=upto;i++){
     const page=await pdf.getPage(i); const tc=await page.getTextContent();
-    pages.push(tc.items.map(it=>it.str).join(' '));
+    const rows=[];
+    tc.items.forEach(it=>{
+      if(!it.str) return;
+      const y=it.transform[5]||0;
+      let row=rows.find(r=>Math.abs(r.y-y)<=3);
+      if(!row){ row={y:y, items:[]}; rows.push(row); }
+      row.items.push(it);
+    });
+    rows.sort((a,b)=>b.y-a.y);
+    pages.push(rows.map(r=>pdfLine(r.items)).join('\n'));
     if(onPage && i%5===0) onPage(i,upto);
   }
-  return {pages, total, upto};
+  return {pages: fixDigitOrder(pages), total, upto};
 }
 function charsIn(pages){ return pages.reduce((a,p)=>a+(p||'').trim().length,0); }
 async function readOneFile(f, notes){
