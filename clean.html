@@ -254,7 +254,7 @@ function buildIndex(){
   state.df=df; state.N=state.chunks.length; state.avgdl=total/Math.max(1,state.chunks.length);
 }
 function bm25(q, limit){
-  limit = limit || 8;
+  limit = limit || 6;
   const qt=tokens(q); if(!qt.length||!state.N) return [];
   const k1=1.5,b=0.75, scored=[];
   state.chunks.forEach(ch=>{
