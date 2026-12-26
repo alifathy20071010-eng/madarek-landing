@@ -220,7 +220,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const BUILD='build 0.10.5 · 2026-12-26 13:22';
+const BUILD='build 0.10.1 · 2026-12-26 13:10';
 const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -451,12 +451,7 @@ async function ask(){
           const n=(s.match(/\[(\d{1,2})\]/)||[])[1];
           const idx=n?parseInt(n,10)-1:0;
           const target=hits[idx]?hits[idx].ch.text:'';
-          if(m){
-            let ok = target && coverage(m[1], target)>=0.8;
-            if(!ok){ for(let hi=0; hi<hits.length; hi++){ if(coverage(m[1], hits[hi].ch.text)>=0.8){ ok=true; break; } } }
-            if(ok) kept.push(s);
-            return;
-          }
+          if(m){ if(coverage(m[1], target)>=0.8) kept.push(s); return; }
           /* no quote: keep the sentence when it cites a chunk and every number in
              it is printed there. Without this the app deletes every sentence the
              model writes in its own words, which is what forces the chunk dump. */
@@ -490,7 +485,6 @@ async function ask(){
     box.innerHTML=html;
     bringIntoView(box);
   }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; bringIntoView(box); }
-  try{ window.LAST={mode:(typeof mode!=='undefined'?mode:''), err:(typeof err!=='undefined'?err:'')||'', answer:(answer||'').slice(0,120)}; }catch(e){}
   state.busy=false; btn.textContent='اسأل'; syncSend();
 }
 
