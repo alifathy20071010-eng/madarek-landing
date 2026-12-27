@@ -217,7 +217,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const BUILD='build 0.11.15 · 2026-12-27 10:57';
+const BUILD='build 0.11.16 · 2026-12-27 11:07';
 const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -768,6 +768,12 @@ async function readOneFile(f, notes){
   }
 }
 function reportFiles(added, notes){
+  /* مستند اتفهرس بس مفيش منه ولا مقطع: غالبًا سكانر أو صور من غير طبقة نص.
+     الرسالة القديمة كانت بتقول «اتفهرس مستند — 0 مقطع» وكأن كل حاجة تمام. */
+  if(added && state.chunks.length===0){
+    say('fileMsg','الملف اتفهرس بس مفيش فيه نص مقروء — غالبًا صور أو سكانر. التطبيق محتاج PDF فيه طبقة نص: جرّب نسخة فيها نص، أو شغّل OCR على الملف الأول.','bad');
+    return;
+  }
   const ok = added? `اتفهرس ${added} مستند — ${state.chunks.length} مقطع.` : '';
   const bad = notes.join(' · ');
   if(bad) say('fileMsg', (ok?ok+' ':'')+bad, added?'warn':'bad');
