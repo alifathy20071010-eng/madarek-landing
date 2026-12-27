@@ -120,7 +120,7 @@ textarea{min-height:64px;resize:vertical}
 <body>
 <header>
   <div class="lg"><span class="dot"></span> مدارك</div>
-  <div class="ts">نسخة تجريبية — الملفات على جهازك بس، مفيش أي بيانات محمّلة · <span id="build" style="font-weight:600"></span></div>
+  <div class="ts">نسخة تجريبية — الملفات على جهازك بس، مفيش أي بيانات محمّلة</div>
   <div class="sp"></div>
   
 </header>
@@ -152,10 +152,7 @@ textarea{min-height:64px;resize:vertical}
     <input type="text" id="docTitle" placeholder="اسم المستند (اختياري)"
       style="width:100%;margin-top:10px;padding:11px 13px;border:1px solid #EAEFF5;border-radius:12px;font:inherit;font-size:15px">
     <div class="docs" id="docs"></div>
-    <div id="emptyState" class="empty">
-      <div class="eicon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" style="margin:0 auto"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke-linejoin="round"/><path d="M14 3v5h5" stroke-linejoin="round"/></svg></div>
-      <div class="etitle">لسه مفيش مستندات</div>
-      <div class="etext">ارفع لائحة أو عقد PDF من الزرار اللي فوق، وبعد ما يتفهرس اسأل براحتك.</div>
+    <div id="emptyState" class="ts" style="margin:10px 2px 2px">مفيش مستندات لسه — الملف اللي ترفعه بيتفهرس على جهازك.</div>
       
     </div>
     
@@ -207,7 +204,7 @@ const PICONS = {
 };
 const SAMPLE = [];   /* النسخة النضيفة: مفيش أي مستندات محمّلة */
 const PROVIDERS = [
-  {id:'gemini', label:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta', model:'gemini-3.1-flash-lite', kind:'gemini'},
+  {id:'gemini', label:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta', model:'gemini-3.1-flash-lite', fallbacks:['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3-flash-preview'], kind:'gemini'},
   {id:'openai', label:'ChatGPT', base:'https://api.openai.com/v1', model:'gpt-4o-mini', kind:'openai'},
   {id:'claude', label:'Claude', base:'https://api.anthropic.com/v1', model:'claude-sonnet-4-5', kind:'claude'},
   {id:'xai', label:'xAI', base:'https://api.x.ai/v1', model:'grok-4-fast', kind:'openai'},
@@ -220,7 +217,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const BUILD='build 0.10.1 · 2026-12-26 13:10';
+const BUILD='build 0.11.14 · 2026-12-27 10:25';
 const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -243,6 +240,25 @@ function stem(w){
 }
 function tokens(t){ return norm(t).split(' ').filter(w=>w.length>1 && !STOP.has(w)).map(stem); }
 
+function nearWord(hay, w){
+  if(hay.includes(w)) return true;
+  if(w.length<3) return false;
+  const toks=hay.split(/[^\u0600-\u06FF]+/);
+  for(let i=0;i<toks.length;i++){
+    const t=toks[i];
+    if(Math.abs(t.length-w.length)>1) continue;
+    let d=0, a=0, b=0;
+    while(a<w.length && b<t.length && d<2){
+      if(w[a]===t[b]){ a++; b++; continue; }
+      d++;
+      if(w.length>t.length) a++;
+      else if(t.length>w.length) b++;
+      else { a++; b++; }
+    }
+    if(d + (w.length-a) + (t.length-b) <= 1) return true;
+  }
+  return false;
+}
 function clipQuote(t, n){
   t=(t||'').trim();
   if(t.length<=n) return t;
@@ -283,7 +299,7 @@ function bm25(q, limit){
   pool.forEach(h=>{
     const t=new Set(Object.keys(h.ch.tf||{}));
     const cov=uniq.length? uniq.filter(w=>t.has(w)).length/uniq.length : 0;
-    h.final=h.score*(0.5+cov);
+    h.final=h.score*(0.25+1.5*cov);
   });
   pool.sort((a,b)=>b.final-a.final);
   return pool.slice(0,limit);
@@ -300,8 +316,8 @@ function addDoc(title, pages){
     const parts=clean.split(/(?=الماد[ةه]\s*[\)\(\u0660-\u0669\d])/).map(x=>x.trim()).filter(x=>x.length>40);
     const segs=[];
     parts.forEach(x=>{
-      if(x.length<=1200){ segs.push(x); return; }
-      for(let p=0;p<x.length;p+=1200) segs.push(x.slice(p,p+1200));
+      if(x.length<=2000){ segs.push(x); return; }
+      for(let p=0;p<x.length;p+=2000) segs.push(x.slice(p,p+2000));
     });
     if(!segs.length) segs.push(clean.slice(0,1200));
     const out=[];
@@ -346,14 +362,34 @@ async function callProvider(system, user){
   if(!key) return null;
   const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),45000);
   if(p.kind==='gemini'){
-    const r = await fetch(`${p.base}/models/${p.model}:generateContent?key=${encodeURIComponent(key)}`,{
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
-        generationConfig:{temperature:0, maxOutputTokens:900}}), signal:ctl.signal});
-    clearTimeout(t);
-    if(!r.ok) throw new Error('Gemini: '+r.status+' '+(await r.text()).slice(0,160));
-    const d = await r.json();
-    return (d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts||[]).map(x=>x.text||'').join('');
+    /* لو موديل رجع 429/503 (حصة خلصت أو زحمة) جرّب اللي بعده قبل ما نستسلم */
+    const models=[p.model].concat(p.fallbacks||[]);
+    let lastErr=null;
+    for(const mdl of models){
+      const ctl2=new AbortController(); const t2=setTimeout(()=>ctl2.abort(),45000);
+      try{
+        const r = await fetch(`${p.base}/models/${mdl}:generateContent?key=${encodeURIComponent(key)}`,{
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
+            generationConfig:{temperature:0, maxOutputTokens:900}}), signal:ctl2.signal});
+        clearTimeout(t2);
+        if(!r.ok){
+          const body=(await r.text()).slice(0,160);
+          const e=new Error('Gemini: '+r.status+' '+body); e.status=r.status;
+          if(r.status===429||r.status===500||r.status===503){ lastErr=e; continue; }
+          throw e;
+        }
+        const d = await r.json();
+        try{ window.MODEL_USED=mdl; }catch(e){}
+        return (d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts||[]).map(x=>x.text||'').join('');
+      }catch(e){
+        clearTimeout(t2);
+        if(/abort/i.test(e.message)) throw e;
+        if(e.status===429||e.status===500||e.status===503){ lastErr=e; continue; }
+        throw e;
+      }
+    }
+    throw lastErr||new Error('Gemini: كل الموديلات مشغولة دلوقتي');
   }
   if(p.kind==='claude'){
     const r = await fetch(`${p.base}/messages`,{method:'POST',
@@ -377,6 +413,7 @@ async function callProvider(system, user){
 const SYSTEM = 'أنت مساعد معرفة عربي. جاوب من المقاطع المعطاة فقط.\n' +
   'لكل جملة في إجابتك لازم اقتباس حرفي من المقطع بين «...» وبعده رقم المقطع [n].\n' +
   'ممنوع تخترع رقم أو مدة مش موجودة في المقاطع. لو المعلومة مش موجودة اكتب: مش لاقي المعلومة في الملفات.\n' +
+  'لو السؤال عن مبلغ أو نسبة أو رقم والملفات بتذكر الموضوع من غير ما تحدد رقم، اكتب إن الملف مش بيحدد المبلغ أو النسبة دي، ومتخترعش رقم من عندك.\n' +
   'لو السؤال فيه أكتر من جزء، جاوب كل جزء في سطر لوحده واذكر الرقم أو المدة في كل سطر.\n' +
   'اكتب الأرقام والنسب زي ما هي بالظبط (مثال: 50% أو خمسين بالمئة) ومتسيبش رقم من غير ما تكتبه.\n' +
   'ممنوع تنقل مقطع كامل كإجابة — استخرج الجملة اللي فيها المعلومة وبس.\n' +
@@ -429,20 +466,38 @@ async function ask(){
     document.getElementById('drop').scrollIntoView({behavior:'smooth',block:'center'});
     return;
   }
-  state.busy=true; btn.disabled=true; btn.textContent='بيدوّر…';
+  state.busy=true; btn.disabled=true; btn.textContent='بيدوّر…'; try{ window.MODEL_USED=''; }catch(e){}
   const thread=document.getElementById('thread');
   const box=document.createElement('div'); box.className='ans';
   box.innerHTML=`<div class="q">${esc(q)}</div><div class="body ts">بيدوّر…</div>`;
+  /* لو الرد اتأخر: قول للمستخدم إنه لسه شغال بدل سبينر ساكت */
+  const slowT=setTimeout(()=>{ const b=box.querySelector('.body'); if(b && b.textContent.indexOf('بيدوّر')===0) b.textContent='بيدوّر… الرد بيتأخر شوية، لسه بجيب الإجابة'; },8000);
   thread.prepend(box);
   bringIntoView(box);
   try{
-    const hits=bm25(q,5);
+    let hits=bm25(q,5);
+    /* المقطع اللي بعده على نفس الصفحة: كتير من المواد بتقعد جنب بعضها (المادة ٣٢
+       والراية الطبية بعدها)، فالسؤال اللي بيوصف العنوان مش بيوصف كلمات المادة.
+       بنزود جيران أفضل النتايج عشان المادة الصح تبقى في السياق، ومحدش يقدر
+       يستشهد بحاجة مش موجودة لأن التحقق بيقرأ نفس المقاطع. */
+    try{
+      const nb=[];
+      hits.forEach(h=>{
+        const ix=state.chunks.indexOf(h.ch);
+        const n1=(ix>=0&&ix+1<state.chunks.length)?state.chunks[ix+1]:null;
+        if(n1&&(n1.text||'').length>60&&n1.page===h.ch.page&&!hits.some(x=>x.ch===n1)&&!nb.some(x=>x.ch===n1)) nb.push({ch:n1,score:0,final:0});
+      });
+      if(nb.length) hits=hits.concat(nb.slice(0,3));
+    }catch(e){}
     if(!hits.length){ box.querySelector('.body').textContent='مفيش مستندات مطابقة لسؤالك.'; btn.disabled=false; return; }
     const cited=hits.map(h=>h.ch);
     const ctx=hits.map((h,i)=>`[${i+1}] الملف: ${h.ch.title} — صفحة ${h.ch.page}\n${h.ch.text}`).join('\n\n');
     let answer=null, mode='extractive', err='';
     try{
       const raw=await callProvider(SYSTEM, `المقاطع:\n${ctx}\n\nالسؤال: ${q}`);
+      try{ window.RAW=(raw||'').slice(0,1200);
+           window.HITS=hits.map(h=>({page:h.ch.page, txt:(h.ch.text||'').slice(0,40), s:+(h.score||0).toFixed(2), f:+(h.final||0).toFixed(2)}));
+      }catch(e){}
       if(raw){
         const parts=raw.split(/(?<=[.؟!])\s+/); const kept=[];
         const norm=s=>(s||'').replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660));
@@ -451,7 +506,12 @@ async function ask(){
           const n=(s.match(/\[(\d{1,2})\]/)||[])[1];
           const idx=n?parseInt(n,10)-1:0;
           const target=hits[idx]?hits[idx].ch.text:'';
-          if(m){ if(coverage(m[1], target)>=0.8) kept.push(s); return; }
+          if(m){
+            let ok = target && coverage(m[1], target)>=0.8;
+            if(!ok){ for(let hi=0; hi<hits.length; hi++){ if(coverage(m[1], hits[hi].ch.text)>=0.8){ ok=true; break; } } }
+            if(ok) kept.push(s);
+            return;
+          }
           /* no quote: keep the sentence when it cites a chunk and every number in
              it is printed there. Without this the app deletes every sentence the
              model writes in its own words, which is what forces the chunk dump. */
@@ -464,12 +524,69 @@ async function ask(){
         let sum='';
         const sm=raw.match(/خلاصة\s*:\s*([^\n«]{10,300})/);
         if(sm){
-          const all=hits.map(h=>norm(h.ch.text)).join(' ');
-          const nums=(sm[1].match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
-          if(nums.every(x=>all.includes(norm(x)))) sum=sm[1].trim()+' ';
+          const strip=w=>(w||'').replace(/\u0640/g,'').replace(/[\u064B-\u0652\u0670]/g,'');
+          const all=strip(hits.map(h=>norm(h.ch.text)).join(' '));
+          /* الأرقام في الملخص ممكن تكون أرقام أو كلام (خمسة، ثلاثة...): الاتنين
+             لازم يكونوا موجودين في المقاطع، وإلا الملخص بيتشال. */
+          const WORDS=['واحد','واحدة','اثنان','اثنين','ثلاثة','ثلاث','أربعة','أربع','خمسة','خمس','ستة','ست','سبعة','سبع','ثمانية','ثماني','تسعة','تسع','عشرة','عشر','عشرون','عشرين','ثلاثون','ثلاثين','أربعون','أربعين','خمسون','خمسين','مئة','مائة','ألف','سنة','سنوات','شهر','أشهر','يوم','أيام'];
+          const digits=(sm[1].match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
+          const words=sm[1].split(/[^\u0600-\u06FF]+/).filter(w=>WORDS.includes(w));
+          let okAll=digits.every(x=>all.includes(norm(x))) && words.every(w=>nearWord(all, strip(w)));
+          /* جملة من نوع «اللائحة مش بتحدد الرقم» مسموحة بس لو الموضوع موجود فعلاً في
+             المقاطع ومفيش فيها رقم أو نسبة أو مبلغ. لو الموضوع مش موجود خالص،
+             دي إجابة تانية («مش في المستند») ومش من حقها تستخدم الصيغة الواثقة. */
+          const NEGRE=/(مش بيحدد|ما بيحددش|مش بتحدد|لا يحدد|لم تحدد|لم يحدد|غير محدد|مش محدد|لا توجد نسبة|لا يوجد مبلغ|مفيش نسبة|مفيش مبلغ|مش مذكور|لم يذكر|لا ينص|غير منصوص|مش منصوص)/;
+          if(okAll && NEGRE.test(sm[1])){
+            const STOPN=['كم','هل','ايه','إيه','في','من','على','عن','مع','اللي','التي','الذي','هي','هو','يكون','تكون','اللائحة','لائحة','الملف','الملفات','قيمة','نسبة','مبلغ','عدد','مدة'];
+            const tw=(q.match(/[\u0600-\u06FF]{3,}/g)||[]).map(w=>w.replace(/^ال/,'')).filter(w=>w.length>=3 && !STOPN.includes(w) && !STOPN.includes('ال'+w));
+            const hitTopic=(c,w)=>c.indexOf(w)>=0 || c.indexOf('ال'+w)>=0 || c.indexOf(w+'ة')>=0 || nearWord(c, w);
+            const topicHits=hits.filter(h=>{ const c=strip(h.ch.text||''); return tw.some(w=>hitTopic(c,w)); });
+            const moneyIn=/ريال|%|٪|بالمئة|في المئة/.test(topicHits.map(h=>h.ch.text||'').join(' '));
+            okAll = tw.length>0 && topicHits.length>0 && !moneyIn;
+          }
+          try{ window.SUM={found:true, len:sm[1].length, digits:digits, words:words, ok:okAll, missing:words.filter(w=>!nearWord(all, strip(w)))}; }catch(e){}
+          if(okAll) sum=sm[1].trim()+' ';
+        }
+        /* لو الموديل مكتبش ملخص: نداء واحد قصير للملخص بس، ويتحقق بنفس القاعدة */
+        if(!sum && hits.length){
+          try{
+            const ask2='السؤال: '+q+'\n\n'+hits.slice(0,3).map((h,i)=>'['+(i+1)+'] '+(h.ch.text||'').slice(0,700)).join('\n\n');
+            const sm2=await callProvider('اكتب جملة واحدة بالعربي تلخص الإجابة من المقاطع، واذكر كل رقم فيها. بدون أي اقتباس وبدون «».', ask2);
+            if(sm2){
+              const cand=(sm2||'').replace(/^\s*خلاصة\s*:\s*/,'').replace(/[«»]/g,'').trim().slice(0,300);
+              if(cand.length>8){
+                const strip2=w=>(w||'').replace(/\u0640/g,'').replace(/[\u064B-\u0652\u0670]/g,'');
+                const all2=strip2(hits.map(h=>norm(h.ch.text)).join(' '));
+                const d2=(cand.match(/[0-9\u0660-\u0669]+/g)||[]);
+                const w2=cand.split(/[^\u0600-\u06FF]+/).filter(w=>WORDS.includes(w));
+                if(d2.every(x=>all2.includes(norm(x))) && w2.every(w=>nearWord(all2, strip2(w)))) sum=cand+' ';
+                window.SUM2={used:true, ok:!!sum};
+              }
+            }
+          }catch(e2){}
         }
         if(kept.length){ answer=sum+kept.join(' '); mode='model'; }
-        else { err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.'; }
+        else if(sum){ answer=sum.trim(); mode='model'; }
+        else {
+          /* إجابة عن المستند نفسه: «اللائحة مش بتحدد الرقم». تتقبل بشروط:
+             الموضوع موجود في المقاطع، والنص مش بيذكر أي رقم، ومش مقتبسة من مقطع. */
+          let negSent=null;
+          try{
+            const m=raw.match(/([^\n«»]{6,220}?(?:مش بيحدد|ما بيحددش|مش بتحدد|لا يحدد|لم تحدد|لم يحدد|غير محدد|مش محدد|لا توجد نسبة|لا يوجد مبلغ|مفيش نسبة|مفيش مبلغ|مش مذكور|لم يذكر|لا ينص|غير منصوص|مش منصوص)[^\n«»]{0,140})/);
+            if(m){
+              const sent=m[1].trim().replace(/^[\s:،.\-]+/,'').replace(/\s+/g,' ');
+              const stripN=w=>(w||'').replace(/\u0640/g,'').replace(/[\u064B-\u0652\u0670]/g,'');
+              if(sent.length>=10 && !/[0-9\u0660-\u0669%٪]/.test(sent.replace(/\[\d{1,2}\]/g,' '))){
+                const STOP=['كم','هل','ايه','إيه','في','من','على','عن','مع','اللي','التي','الذي','هي','هو','يكون','تكون','بيحدد','بتحدد','اللائحة','لائحة','الملف','الملفات','قيمة','نسبة','مبلغ','عدد','مدة'];
+                const words=(q.match(/[\u0600-\u06FF]{4,}/g)||[]).filter(w=>!STOP.includes(w));
+                const corpus=stripN(hits.map(h=>norm(h.ch.text)).join(' '));
+                if(words.length && words.some(w=>corpus.indexOf(stripN(w))>=0 || nearWord(corpus, stripN(w)))) negSent=sent;
+              }
+            }
+          }catch(e){}
+          if(negSent){ answer=negSent; mode='negative'; }
+          else err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.';
+        }
       }
     }catch(e){ const c=classify(e); err=c.text; say('keyMsg', (c.kind==='key'||c.kind==='quota')?c.text:'', c.kind==='quota'?'warn':'bad'); }
     if(!answer){
@@ -479,12 +596,16 @@ async function ask(){
     let html=`<div class="q">${esc(q)}</div>`;
     if(mode==='extractive') html+=`<div class="banner">${getKey()?'وضع المقتطفات — النداء للمزوّد ما نجحش، فالمقاطع هي الإجابة بأرقام صفحاتها.':'وضع المقتطفات — مفيش مفتاح مزوّد، فالمقاطع هي الإجابة بأرقام صفحاتها.'}</div>`;
     html+=`<div class="body">${answer.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="cite">${n}</span>`)}</div>`;
+    if(mode==='negative') html+=`<div class="banner">دي إجابة عن المستند نفسه، مش اقتباس منه — راجع المادة في المصادر تحت.</div>`;
     html+=`<div class="srcline">`+hits.map((h,i)=>`<span class="schip">[${i+1}] ${esc(h.ch.title)} · صفحة ${h.ch.page}</span>`).join('')+`</div>`;
     html+=`<div class="conf ${conf.label}">${esc(conf.text)}</div>`;
+    try{ const pm=(PROVIDERS.find(x=>x.id===state.provider)||{}).model; if(window.MODEL_USED&&pm&&window.MODEL_USED!==pm) html+=`<div class="srcline"><span class="schip">الموديل الأساسي كان مشغول، الإجابة دي على موديل احتياطي (${esc(window.MODEL_USED)})</span></div>`; }catch(e){}
     if(err) html+=`<div class="err">${esc(err)}</div>`;
     box.innerHTML=html;
     bringIntoView(box);
   }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; bringIntoView(box); }
+  try{ clearTimeout(slowT); }catch(e){}
+  try{ window.LAST={mode:(typeof mode!=='undefined'?mode:''), err:(typeof err!=='undefined'?err:'')||'', answer:(answer||'').slice(0,120)}; }catch(e){}
   state.busy=false; btn.textContent='اسأل'; syncSend();
 }
 
@@ -625,6 +746,12 @@ async function readOneFile(f, notes){
         notes.push(f.name+': طبقة النص طلعت مقطّعة حرف حرف (متوسط طول الكلمة '+_avg.toFixed(1)+' حرف) — مش هفهرسها عشان الإجابات متطلعش غلط. جرّب نسخة تانية من الملف أو اعمل OCR.');
         return null;
       }
+      /* حروف من بلوكات غريبة (سيريلية وغيرها) معناها خرطوشة الخط في الملف مش مظبوطة:
+         النص بيتقرا لكن مش موثوق، فنقولها للمستخدم بدل ما نسكت. */
+      const _odd=_toks.filter(t=>/[\u0400-\u04FF\u0500-\u052F\u1C80-\u1C8F]/.test(t)).length;
+      if(_toks.length && _odd/_toks.length>0.10){
+        notes.push(f.name+': طبقة النص فيها حروف غريبة ('+Math.round(100*_odd/_toks.length)+'% من الكلمات) — غالبًا خط الملف مش متسجل صح، فالإجابات ممكن تطلع مش دقيقة. جرّب نسخة تانية من الملف.');
+      }
       if(got.unsure) notes.push(f.name+': مش كل الصفحات كان فيها فاصل واضح بين الكلمات — النص اتفهرس على أفضل تقدير، راجع الاقتباسات.');
       if(got.total>MAX_PAGES) notes.push(f.name+`: الملف ${got.total} صفحة — فهرست أول ${MAX_PAGES} صفحة بس.`);
       return {pages:got.pages, base:base};
@@ -634,7 +761,7 @@ async function readOneFile(f, notes){
     return {pages:[text], base:base};
   }catch(e){
     if(e.kind==='locked') notes.push(f.name+': الملف محمي بكلمة سر — افتحه وشيل الحماية الأول.');
-    else if(e.kind==='corrupt') notes.push(f.name+': الملف تالف أو مش PDF سليم.');
+    else if(e.kind==='corrupt') notes.push(f.name+': المتصفح مش قادر يفتح الملف ده (بنية PDF غير معتادة). جرّب تصدّره تاني من البرنامج اللي عملته، أو حوّله لـPDF ببرنامج تاني — الملف نفسه ممكن يكون سليم في برامج تانية.');
     else notes.push(f.name+': مقدرتش أقراه ('+((e&&e.message)||'خطأ غير معروف').slice(0,80)+').');
     return null;
   }
@@ -1159,7 +1286,9 @@ document.getElementById('btnImport').onclick=function(){ document.getElementById
 document.getElementById('importFile').addEventListener('change', function(e){
   const f=e.target.files[0]; if(f) importCorpus(f); e.target.value='';
 });
-const _bEl=document.getElementById('build'); if(_bEl) _bEl.textContent=BUILD;
+function _stamp(){ const el=document.getElementById('build'); if(el) el.textContent=BUILD; }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_stamp); else _stamp();
+window.addEventListener('load',_stamp);
 setInterval(function(){
   document.querySelectorAll('#thread .ans').forEach(function(box){
     if(box.dataset.letterHooked) return;
@@ -1172,4 +1301,7 @@ setInterval(function(){
 }, 700);
 </script>
 
+<footer style="text-align:center;padding:18px 12px 26px;color:#8a94a6;font-size:12px">
+  <span id="build" style="font-weight:600"></span>
+</footer>
 </body></html>
