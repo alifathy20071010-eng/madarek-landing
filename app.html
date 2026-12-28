@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مدارك — جرّب النظام</title>
+<title>مساعد معرفة عربي — نسخة تجريبية</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--brand:#2F6FEB;--brand-a:#1D4ED8;--ink:#0F172A;--ink2:#475569;--ink3:#94A3B8;--line:#E2E8F0;--bg:#F6F8FB;--ok:#0F7A46;--ok-bg:#E9F7EF;--warn:#8A5B00;--warn-bg:#FDF4E3;--bad:#B42318;--bad-bg:#FEECEB}
@@ -55,45 +55,132 @@ textarea{min-height:64px;resize:vertical}
 .err{background:var(--bad-bg);border:1px solid #F6C9C6;color:var(--bad);border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:8px}
 @media(max-width:640px){.wrap{padding:12px}.pgrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}header{padding:10px 12px}}
 </style>
+
+<style id="clean-css">
+.empty{margin:14px 0;padding:26px 18px;border:1.5px dashed #D7DEE8;border-radius:14px;background:#FAFBFC;text-align:center}
+.empty .eicon{font-size:26px;line-height:1}
+.empty .etitle{font-weight:800;margin-top:8px;font-size:17px}
+.empty .etext{color:#64748B;margin-top:6px;line-height:1.9;font-size:15px}
+.empty .etext.small{font-size:13.5px;color:#94A3B8}
+.exq{margin-top:10px}
+.dchip .del{border:0;background:transparent;color:#94A3B8;font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
+.dchip .del:hover{color:#B42318}
+.exbtn{display:block;width:100%;text-align:right;margin:6px 0;padding:11px 14px;border:1px solid #EAEFF5;border-radius:12px;
+  background:#F8FAFC;color:#94A3B8;font:inherit;font-size:15px;cursor:not-allowed}
+.exbtn.on{background:#fff;color:#0F172A;cursor:pointer;border-color:#BAE6FD}
+.exbtn.on:hover{border-color:#0EA5E9}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.panel{border:1px solid #EAEFF5;border-radius:14px;padding:14px;margin-top:10px;background:#fff}
+.panel h4{margin:0 0 8px;font-size:16px}
+.card{border:1px solid #EAEFF5;border-radius:12px;padding:12px;margin-top:8px}
+.card .top{display:flex;justify-content:space-between;gap:10px;font-weight:800;align-items:flex-start}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:700;
+  border:1px solid #EAEFF5;background:#F4EFE7;color:#475569;white-space:nowrap}
+.chip.page{background:#E0F2FE;border-color:#BAE6FD;color:#0369A1}
+.chip.bad{background:#FDECEC;border-color:#F6C9C6;color:#B42318}
+.chip.warn{background:#FFF7E6;border-color:#FBD9A5;color:#B54708}
+.chip.ok{background:#E9F7EE;border-color:#BFE8CF;color:#027A48}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:15px}
+.row .lbl{color:#94A3B8;font-size:13px;font-weight:700}
+.mdl{position:fixed;inset:0;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40}
+.mdl .sheet{background:#fff;border-radius:16px;max-width:680px;width:100%;max-height:90vh;overflow:auto;padding:18px}
+.mdl input,.mdl textarea{width:100%;padding:11px 13px;border:1px solid #EAEFF5;border-radius:10px;font:inherit;font-size:16px;margin-top:8px}
+.mdl textarea{line-height:2;resize:vertical}
+#printArea{display:none}
+@media print{ body>*{display:none!important} #printArea{display:block!important;padding:24px;font-size:15px;line-height:2}
+  #printArea h2{font-size:20px;margin:0 0 4px} #printArea .meta{color:#475569;margin-bottom:14px} }
+@media(max-width:640px){
+  body{font-size:16px}
+  .exbtn,.panel,.card,.mdl input,.mdl textarea{font-size:16px}
+  .row{font-size:16px}
+}
+.msg-ok{color:var(--ok)}.msg-warn{color:#B54708}.msg-bad{color:var(--bad)}
+.msg{padding:7px 10px;border-radius:8px;font-size:12.5px;margin-top:8px;display:none}
+.msg.show{display:block}
+.msg.ok{background:var(--ok-bg);border:1px solid #CDEBD8;color:var(--ok)}
+.msg.warn{background:var(--warn-bg);border:1px solid #F6E3B8;color:var(--warn)}
+.msg.bad{background:var(--bad-bg);border:1px solid #F6C9C6;color:var(--bad)}
+@media(max-width:420px){
+  .wrap{padding:10px}
+  header{padding:9px 10px;gap:8px}
+  header .lg{font-size:15px}
+  .card{padding:12px 12px;border-radius:12px}
+  #key{min-width:0!important;flex:1 1 100%!important}
+  #clearKey{flex:1 1 100%}
+  .row>.btn{flex:1 1 auto}
+  #tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #tools .btn{width:100%;padding:11px 8px;font-size:13px}
+  #send{padding:11px 18px}
+  textarea{min-height:74px}
+  h2{font-size:16px}
+  .dchip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+</style>
 </head>
 <body>
 <header>
   <div class="lg"><span class="dot"></span> مدارك</div>
-  <div class="ts">نسخة المتصفح — كل حاجة على جهازك</div>
+  <div class="ts">نسخة تجريبية — الملفات على جهازك بس، مفيش أي بيانات محمّلة</div>
   <div class="sp"></div>
-  <a class="btn" href="./index.html">الصفحة الرئيسية</a>
+  
 </header>
 <div class="wrap">
 
   <div class="card">
     <h2>١) المزوّد (اختياري)</h2>
-    <p class="ts">من غير مفتاح النظام بيشتغل في وضع «مقتطفات»: بيرجّع أفضل المقاطع بأرقام صفحاتها. لو حطيت مفتاحك، بيصيغ إجابة كاملة باقتباس حرفي.</p>
-    <div class="pgrid" id="pgrid"></div>
-    <div class="row" style="margin-top:12px">
-      <input type="password" id="key" placeholder="المفتاح — بيتخزن في المتصفح بس" style="flex:1;min-width:240px">
-      <button class="btn" id="clearKey">امسح المفتاح</button>
+    <div class="ts" id="provSum" style="margin-top:4px">من غير مفتاح: بيشتغل بوضع المقتطفات — ارفع مستند وابدأ.</div>
+    <button class="btn" id="provToggle" aria-expanded="false" aria-controls="provBody" style="margin-top:10px">اختار مزوّد وحط مفتاح ▾</button>
+    <div id="keyMsg" class="msg" role="status" aria-live="polite"></div>
+    <div id="provBody" style="display:none">
+      <p class="ts" style="margin-top:12px">من غير مفتاح النظام بيشتغل في وضع «مقتطفات»: بيرجّع أفضل المقاطع بأرقام صفحاتها. لو حطيت مفتاحك، بيصيغ إجابة كاملة باقتباس حرفي.</p>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="password" id="key" placeholder="المفتاح — بيتخزن في المتصفح بس" style="flex:1;min-width:240px">
+        <button class="btn" id="clearKey">امسح المفتاح</button>
+      </div>
+      <div class="ts" id="pmodel" style="margin-top:6px"></div>
+      <div class="privacy">ملفاتك ومفتاحك ما بيخرجوش من المتصفح. مفيش سيرفر بيستقبل حاجة — لو حطيت مفتاح، النداء بيروح للمزوّد نفسه.</div>
     </div>
-    <div class="ts" id="pmodel" style="margin-top:6px"></div>
-    <div class="privacy">ملفاتك ومفتاحك ما بيخرجوش من المتصفح. مفيش سيرفر بيستقبل حاجة — لو حطيت مفتاح، النداء بيروح للمزوّد نفسه.</div>
   </div>
 
   <div class="card">
     <h2>٢) المستندات</h2>
-    <p class="ts">فيه ٨ مستندات موارد بشرية جاهزة (كوربس تجريبي) عشان تجرّب فورًا. ارفع PDF أو TXT لو عايز تجرّب ورقك.</p>
+    <p class="ts">فيه ارفع لائحة أو عقد PDF — بيتفهرس على جهازك، ومفيش أي ملف محمّل مع الصفحة.</p>
     <div class="drop" id="drop">اسحب PDF هنا أو اضغط للاختيار</div>
+    <div id="fileMsg" class="msg" role="status" aria-live="polite"></div>
     <input type="file" id="file" accept=".pdf,.txt,.md" multiple hidden>
+    <input type="text" id="docTitle" placeholder="اسم المستند (اختياري)"
+      style="width:100%;margin-top:10px;padding:11px 13px;border:1px solid #EAEFF5;border-radius:12px;font:inherit;font-size:15px">
     <div class="docs" id="docs"></div>
+    <div id="emptyState" class="ts" style="margin:10px 2px 2px">مفيش مستندات لسه — الملف اللي ترفعه بيتفهرس على جهازك.</div>
+      
+    </div>
+    
     <div class="ts" id="stat" style="margin-top:8px"></div>
+    <div class="ts" id="saveWarn" style="color:#B54708;display:none"></div>
+    <div class="tools" id="tools">
+      <button class="btn" id="btnCalc">حاسبة اللوائح</button>
+      <button class="btn" id="btnFaq">الأسئلة الشائعة</button>
+      <button class="btn" id="btnCmp">مقارنة نسختين</button>
+      <button class="btn" id="btnLaw">مقارنة بقانون العمل</button>
+      <button class="btn" id="btnExport">تصدير نسخة من الكورس</button>
+      <button class="btn" id="btnImport">استيراد كورس</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <div id="calcPanel" class="panel" style="display:none"></div>
+    <div id="faqPanel" class="panel" style="display:none"></div>
+    <div id="cmpPanel" class="panel" style="display:none"></div>
+    <div id="lawPanel" class="panel" style="display:none"></div>
   </div>
 
   <div class="card">
     <h2>٣) اسأل</h2>
     <div class="row">
-      <textarea id="q" placeholder="مثال: كام يوم إجازة سنوية للموظف؟"></textarea>
+      <textarea id="q" placeholder="اكتب سؤالك…"></textarea>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn primary" id="send">اسأل</button>
-      <span class="ts" id="hint">جرّب: «مهلة الإخطار قبل إنهاء العقد كام يوم؟» أو «ايه شروط فترة الاختبار؟»</span>
+      <span class="ts" id="hint">ارفع لائحة الأول وبعدين اسأل</span>
     </div>
   </div>
 
@@ -115,9 +202,9 @@ const PICONS = {
   ollama: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAUVBMVEVHcEz5+fkjIyP///////////////////////////////////8EBAQAAAD///8AAAA+Pj5XV1e6urrq6ura2tqnp6fKysqWlpZoaGiHh4d4eHhKr6tUAAAADnRSTlMA/f64F+jVYEOWhSw7lMnzkxMAAAghSURBVHicxVvpgqsqDB60Vtue2+K+vP+DXpUgBBJE7Zzz/ZqxSELICvHn5wRuryJ/puk9E+8ZIrun6TMvXrczcx3GK3+k95WwC3FPH/nvMnErHhlJ2+IiexS/xUT+yMLENbLfEMTteY+jrnB/fJeFIj1CXSHNv0Y+P0H+iywUh2SPcS8uk3+dXP0mhdc1+s9IxeeRPS6QLy6TX1k4vQ+PHacTjXNCcJRP1HU0P97YM8qYI/GLapJyqKJYqNtBllOFnmWHLfKJ5xw+K2S3T7+TauxQo8fPQ+Rv2PhqmHPGLgfdNlRiDtIDztmhL4Zt0k+CZ/XQJGbsgHcsnoOb4/vaj4UyzIC0x/b4t3skBy/H+uvEnvSDtctBhYa64sqi3OLN9T4ggKHdF4Eo1Zh2IEXwziJk4Mr//VYCKMW73xUBCGDUnEh3QMQueMEHJm3nvdDTsxjVCLG95RnNrib6wa83a+l3DAG0pV3+luQezByE6T+9F8AG12XXzLI0GvV7Y4Qx+L4z6JFyYlXSEIWdZfdg1NqyMSMbf1TAK1Pht9m29a0NwlMtDWl24C0saWAEwjOVfCnXKhUDSrUS/Zvo2r5vu00nEstKhCU5B3eO/oNalVr0BOJItmXVleWgh5UJLPXJEocDJj8oyGA72toMStC9mxH53Jls32BhgcmQ+iLoTaDzr9ISq/6vH7F3VhvTK5LaU6rtGshJs+gNcBkYfMIuNMkKseOAsEU3BGlIxMB0lAHGYoiwxOX/mIERS70cZpR4P/SuBxnwHWLBDAwwICtlgHVXlYcZeLt6yNZfJcNA2VhGIzrJMMAGb8cZED4YoNROm7PWgcSz70pvxIQYoK1gAfbIfAWI/EAHVKiAqDPXpLNf5GN3GicALcmut3SNiHFvk7uv2tl3WHQEiigBWGm20T4mIailPzaQxlsiuPGjdDS0QUS442NnmOSIcYJqWZ7X9bOcDb07NlhGbO7Qz0MteL4vCUi18bid+MHGEgMqWNsuJlmnD9cFyxDERRmQQb67A8LQl323oNopDpuqWob1Rh8lX1JDXuBVIgYb/SGkTDQnm1HylQzUKWwYEFqnYqpyH9prBbS2CO9Ad3r5CpsQWP7VHnA7IGAF0+mjIqFNiBuwZkY3bn7YAM7vxUD7Rs4hi1fACBv1MlVaxAMcA7uIPKACUI0HzX4fbVgEDz4QQWHBZjSxCDuDlPfDzY4CxwLqdGYj77efF8PbeFkDFcCZM75g1kLODQXfO4I+uJUFZwQ1zoYvoAqKMieOJFYoP7p3KhgD5c+4IP7kjGAnq4e5mznwNc2OpwzKMuUYaP1A1rVoElFNpUxmyHJqBR6IlluGPEHKVSSKASurX7U52aypccrUstM8rB7U3vJgenznQpHLgD74U2QaokidgKaSeGlkEmQg+2E20N0CfQa7zrNVQZ9lC/TfsrIHmu0KboH4oZ97SlhaDIB/T6Z21sCm6drJ/9ESXtigOQZcM9Q5XmXOYy3tb0zk0gxsvNdBM2QZcB0RlMWJzpPcLKVWUuj0UZkpCsOOiGXg7ZxJ1tsR3MrZ6KmOGGHdIKCN4Ohok8tAOB+y7K6cLV6LmCy6J71Fs3cwaSSkJFxQEWxG2DiSnIWwTLqaoy426qqq50IA1rB6isX8RGMF39ERiINs72jEDeTrgkAzlpxTSmNhLTX+E96BO1+Zw1462lN9zFGtcO9FLOYAOitl8xo2FpiyDDPf2k86h8Xy4zocmIM+0VAMMOH4bap9tKaFAVPxLgu0Jp9cBrRb5DPrZ6g01jdQLgMlGtLjF9DofkcDloSErQz1iT/eP1sH1BAr7Hg6oIXIZwwFm5RuBoSPGFYr2Fa5qKGRQIUchz0Hm1rOSSl7PALprGMFq+abZ3W35QFK40u8HrAC1hEv13icGTAXb+vjkhCbsho36laEIltIA6UZSM97vtIpvRnVYa2vbonrUBEefHEqrDtABHDuAxJNN6xPiUoWYgqjaUtxymhhzVpwo3ODYezHse/7UWcrVCUNhkArgbjxBxRwREu9SJ2IcvTRvaOHLHBEo1SAPh0RLXlnRIsSnXY7eAQOqYagATetm5a3nLtVSkAf2xeBY7pgLvteWnW6fpqGshymaewCLT5EiaOh2wnIPcA3JRcQuDnRF5ikIf4NBrZLE8ob/wUGTDsFlRN8jYGOZcBcIVMXFntKGA1eCa1uDiIg7V75HGOAMEP71opwBVPQDxyA8gPExQW6t/NFAIxfbimsOVHiy1vfElUQSS4d1K7zmJ4HDKeVxLNEyAgvH1SiHhQLbh+HrwVDwIcfgJrGT6G8JgpPC6DQv3pQ96FVwO9n8hoYdOZzjX5JqxLVV+e5Qwi4gdaxfUBi6a2C7KPxRACh/oI71uc1riqTTSx+Gw+cPe30UIYgaQEwbTxeXgAiuHBnIWkNYBudHWcA13YX3DF97cO2crnNbKDBFwwRigssw1CvOfLINWPCR0A5k2CT9dN7+eK1nd9YudNibTnEgYujRzC5k+y0dFpN1U2opIlG5Yhxv716Oy8AG7hGX8cCvYyY5mpdp0Rd2uwDnTnHNDZvYWmvESkSdmoX19oNuyC+lJdbOWlsc7vSRLg7vp6SKW8mjn1gMFvjdxmQ4hj92SN9m4Fjn3jMyL/LwInPzv4k32Mg+XOc/oz/rjtC5c/+O0V+EcIXarP+7PJBCNc94enlgxCufu53ZfkK//iDxwX/+JPPsyyk31m9xu1x7LPf5y98eXzkw+evUwce/u2n38BE+OP3ix/ZxjLxxc///wdMx8+zMcBu4QAAAABJRU5ErkJggg==',
   custom: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h9M18.5 8H20M4 16h4M12.5 16H20"/><circle cx="15.5" cy="8" r="2.2"/><circle cx="9.5" cy="16" r="2.2"/></svg>')
 };
-const SAMPLE = [{"title": "لائحة الإجازات", "pages": ["المادة 1: الإجازة السنوية\nيستحق الموظف إجازة سنوية مدفوعة الأجر مقدارها 21 يومًا عن كل سنة خدمة كاملة.\nتُحسب الإجازة السنوية من تاريخ مباشرة العمل، ولا يجوز ترحيل أكثر من 7 أيام منها إلى العام التالي إلا بموافقة مدير القسم.\nالمادة 2: الإجازة المرضية\nيستحق الموظف إجازة مرضية سنوية مدفوعة الأجر بحد أقصى 30 يومًا، بشرط تقديم تقرير طبي معتمد.\nتُخصم الأيام التي تتجاوز الحد السنوي من رصيد الإجازة السنوية، فإن لم يكفِ الرصيد تُحسب إجازة بدون أجر.\nالمادة 3: إجازات الوضع والأبوة\nتستحق الموظفة إجازة وضع مدتها 90 يومًا بأجر كامل، تبدأ قبل الوضع ب4 أسابيع على الأكثر.\nيستحق الموظف إجازة أبوة مدتها 3 أيام تُستخدم خلال شهر من تاريخ الولادة.\nالمادة 4: الإجازات الطارئة والعارضة\nيجوز للموظف أخذ إجازة عارضة حتى 3 أيام في السنة، تُخصم من رصيد الإجازة السنوية.\nتُمنح الإجازة الطارئة بموافقة المدير المباشر، وتُسجل في نظام الحضور في نفس يوم الغياب.\nالمادة 5: إجراءات طلب الإجازة\nيُقدم طلب الإجازة قبل 10 أيام عمل من تاريخ بدايتها عبر نظام الموارد البشرية.\nتُلغى الإجازة غير المستخدمة تلقائيًا بعد نهاية السنة المالية في الحادي والثلاثين من ديسمبر."]}, {"title": "لائحة ساعات العمل والعمل الإضافي", "pages": ["المادة 1: ساعات العمل الرسمية\nمدة العمل الرسمية 8 ساعات يوميًا بواقع 40 ساعة أسبوعيًا، من الساعة الثامنة صباحًا حتى الرابعة عصرًا.\nتُخصص ساعة للراحة والصلاة ولا تُحسب من ساعات العمل الفعلية.\nالمادة 2: ساعات العمل في رمضان\nتُخفَّض ساعات العمل في شهر رمضان إلى 6 ساعات يوميًا للموظفين المسلمين، مع عدم المساس بالأجر.\nتُستأنف الساعات الرسمية بعد عيد الفطر مباشرة.\nالمادة 3: العمل الإضافي\nيُصرف بدل العمل الإضافي بواقع 150% من أجر الساعة العادية عن ساعات العمل الإضافي.\nلا يجوز أن يتجاوز العمل الإضافي 10 ساعات في الأسبوع إلا في حالات الطوارئ وموافقة الإدارة العامة.\nالمادة 4: الراحة الأسبوعية\nيستحق الموظف راحة أسبوعية مدفوعة الأجر مدتها يومان: الجمعة والسبت.\nيجوز تشغيل الموظف في الراحة الأسبوعية مقابل بدل إضافي بواقع 200% من الأجر اليومي.\nالمادة 5: الحضور والانصراف\nيُسجل الحضور بصمة إلكترونية، ويُعد التأخر أكثر من 15 دقيقة خصمًا من رصيد الدقائق الشهري.\nتكرار التأخر أربع مرات في الشهر يُحوَّل إلى إدارة الموارد البشرية لتطبيق لائحة الجزاءات."]}, {"title": "لائحة الجزاءات", "pages": ["المادة 1: فترة الاختبار\nتكون فترة الاختبار للموظف الجديد 3 أشهر تبدأ من تاريخ مباشرة العمل.\nيجوز مد فترة الاختبار مرة واحدة لمدة مماثلة بموافقة كتابية من الموظف.\nالمادة 2: الجزاءات المالية\nتُطبق الجزاءات المالية على المخالفات الجسيمة بواقع 5% من الراتب الشهري للمخالفة الأولى.\nتصل نسبة الخصم إلى 10% في حال تكرار المخالفة 3 مرات خلال ستة أشهر.\nالمادة 3: الإنذارات\nيُوجَّه إنذار شفهي في المخالفة الأولى، وإنذار كتابي في المخالفة الثانية، ويُحفظ الإنذار في ملف الموظف.\nيُلغى الإنذار الكتابي تلقائيًا بعد سنة من تاريخ توقيعه دون تكرار المخالفة.\nالمادة 4: مخالفات السلامة\nعدم استخدام معدات الوقاية الشخصية في المصنع يعرّض الموظف لخصم يومين من الراتب.\nتكرار مخالفة السلامة 3 مرات يُحال الموظف إلى لجنة المخالفات.\nالمادة 5: التحقيق\nتُشكل لجنة تحقيق خلال 3 أيام عمل من إبلاغ الموارد البشرية بالمخالفة.\nللموظف حق الاطلاع على محضر التحقيق وإبداء دفاعه قبل توقيع الجزاء."]}, {"title": "لائحة التدريب والتطوير", "pages": ["المادة 1: التدريب السنوي\nيخصص للشركة ميزانية تدريب سنوية بواقع 3% من إجمالي الرواتب.\nيستحق كل موظف 10 أيام تدريب سنوية مدفوعة الأجر، تُستخدم في برامج معتمدة فقط.\nالمادة 2: التدريب الخارجي\nتُغطى رسوم الدورات الخارجية بالكامل إذا كانت ضمن الخطة السنوية المعتمدة.\nيُغطى بدل انتقال بواقع 30 جنيهًا يوميًا أثناء التدريب خارج مقر العمل.\nالمادة 3: التدريب أثناء العمل\nيُخصص لكل موظف جديد أسبوعان تدريب على رأس العمل بإشراف مشرف مباشر.\nيُقيَّم التدريب بتقرير كتابي يُحفظ في ملف الموظف بعد نهاية الأسبوع الثاني.\nالمادة 4: اعتماد المدرب الخارجي\nاعتماد المدرب الخارجي ينتهي في 10/9/1446هـ.\nلا يجوز الاستعانة بمدرب غير معتمد في البرامج الممولة.\nالمادة 5: الالتزام بعد التدريب\nإذا استفاد الموظف من تدريب تكلفته تتجاوز 5000 جنيه يلتزم بالعمل سنة كاملة بعد انتهائه.\nفي حال الاستقالة قبل انتهاء المدة يرد الموظف نسبة من تكلفة التدريب تتناسب مع المدة المتبقية."]}, {"title": "لائحة المزايا والتأمين", "pages": ["المادة 1: بدلات\nيُصرف بدل سكن بواقع 25% من الراتب الأساسي لكل موظف.\nيُصرف بدل انتقال شهري ثابت مقداره 600 جنيه لجميع الموظفين.\nالمادة 2: التأمين الطبي\nتشمل وثيقة التأمين الطبي الموظف وزوجه وأولاده بحد أقصى 30000 جنيه سنويًا للفرد.\nتُغطى العمليات الكبرى بنسبة 80% بعد موافقة مسبقة من شركة التأمين.\nالمادة 3: الإجازة المرضية القصيرة\nيجوز للموظف التغيب لأسباب مرضية بحد أقصى 5 أيام في الشهر، بشرط إبلاغ المدير في نفس اليوم.\nتُحسب هذه الأيام منفصلة عن الحد السنوي للإجازة المرضية الموضح في لائحة الإجازات.\nالمادة 4: وثائق سابقة\nوثيقة التأمين الطبي للعام السابق انتهت في 30 يونيو 2025 وتم التجديد.\nأي مطالبة عن فترة سابقة تقدم خلال 90 يومًا من الانتهاء.\nالمادة 5: مزايا إضافية\nيُصرف قرض اجتماعي للموظف بحد أقصى 3 أشهر من الراتب الأساسي تُسدد على 12 شهرًا.\nيُمنح الموظف الذي يكمل 10 سنوات خدمة مكافأة تقدير بواقع شهر راتب كامل."]}, {"title": "لائحة انتهاء الخدمة", "pages": ["المادة 1: مهلة الإخطار\nيلتزم الطرف الذي يرغب في إنهاء عقد العمل بإخطار الطرف الآخر كتابيًا قبل 30 يومًا من تاريخ الإنهاء.\nيجوز الاتفاق على إعفاء الموظف من العمل خلال مهلة الإخطار مع استمرار صرف الأجر.\nالمادة 2: مكافأة نهاية الخدمة\nيستحق الموظف مكافأة نهاية خدمة بواقع شهر راتب عن كل سنة من سنوات الخدمة الخمس الأولى.\nتُحسب المكافأة على آخر راتب أساسي شاملًا العلاوات الدورية.\nالمادة 3: التسوية النهائية\nتُصرف التسوية النهائية خلال 7 أيام عمل من تاريخ آخر يوم عمل، وتشمل الرصيد المتبقي من الإجازات.\nتُخصم من التسوية أي مبالغ مستحقة على الموظف للشركة بموجب إقرار كتابي.\nالمادة 4: اعتماد برامج التدريب\nاعتماد برامج التدريب الداخلية ينتهي في 15/1/1448هـ ويجب تحديثه قبل ذلك.\nيتوقف صرف بدل التدريب إذا لم يتم التحديث في الوقت.\nالمادة 5: الشهادة والخبرة\nتُسلَّم شهادة خبرة للموظف عند انتهاء الخدمة توضح المدة والوظيفة.\nلا تُسلَّم الشهادة قبل إتمام إخلاء الطرف وتسليم العهدة."]}, {"title": "عقد عمل نموذجي", "pages": ["البند 1: طبيعة العمل\nيُعين الموظف في وظيفة إدارية بمصنع الشركة، ويباشر عمله تحت إشراف مدير الإنتاج.\nيخضع الموظف لكافة اللوائح الداخلية المعتمدة بالشركة وأي تعديلات لاحقة عليها.\nالبند 2: الأجر والبدلات\nيُصرف للموظف راتب شهري إجمالي يُحدد في ملحق العقد، ويُصرف في الأسبوع الأخير من كل شهر.\nيستحق الموظف إجازة سنوية مدفوعة الأجر مقدارها 30 يومًا عن كل سنة خدمة.\nالبند 3: فترة الاختبار\nتكون فترة الاختبار 6 أشهر من تاريخ مباشرة العمل، ويجوز إنهاء العقد خلالها دون إشعار.\nبعد انتهاء فترة الاختبار يُعد العقد دائمًا ما لم ينص ملحق آخر على غير ذلك.\nالبند 4: ساعات العمل والعمل الإضافي\nمدة العمل 9 ساعات يوميًا بواقع خمس و40 ساعة أسبوعيًا، وتشمل ساعة راحة.\nيُصرف بدل العمل الإضافي بواقع 200% من أجر الساعة العادية.\nالبند 5: إنهاء العقد\nيجوز لأي من الطرفين إنهاء العقد بإخطار كتابي قبل 60 يومًا من تاريخ الإنهاء.\nتحل هذه النسخة محل أي اتفاق سابق بين الطرفين في ذات الموضوع."]}, {"title": "ترخيص وشهادة اعتماد", "pages": ["بيانات الترخيص\nترخيص تشغيل مصنع للأغذية صادر عن الهيئة العامة للرقابة على الصادرات والواردات.\nرقم الترخيص: 4472-ب. إصدار: 15 مارس 2023.\nمدة الصلاحية\nيسري هذا الترخيص حتى 20 مارس 2026، ويجب تقديم طلب التجديد قبل انتهائه بتسعين يومًا.\nأي تغيير في خطوط الإنتاج يستوجب تعديل الترخيص قبل التشغيل.\nشهادة اعتماد الجودة\nشهادة الأيزو 22000 سارية حتى 28/4/1447هـ، وتخضع لمراجعة سنوية.\nتخضع الشهادة لمراجعة سنوية من الجهة المانحة، ويُلغى الاعتماد عند عدم الالتزام.\nوثيقة التأمين\nوثيقة التأمين على المصنع سارية حتى 20 نوفمبر 2027، وتشمل الحريق والسرقة.\nتُجدد الوثيقة تلقائيًا ما لم يُخطر أحد الطرفين برغبته في عدم التجديد قبل ثلاثين يومًا."]}];
+const SAMPLE = [];   /* النسخة النضيفة: مفيش أي مستندات محمّلة */
 const PROVIDERS = [
-  {id:'gemini', label:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta', model:'gemini-3.1-flash-lite', kind:'gemini'},
+  {id:'gemini', label:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta', model:'gemini-3.1-flash-lite', fallbacks:['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3-flash-preview'], kind:'gemini'},
   {id:'openai', label:'ChatGPT', base:'https://api.openai.com/v1', model:'gpt-4o-mini', kind:'openai'},
   {id:'claude', label:'Claude', base:'https://api.anthropic.com/v1', model:'claude-sonnet-4-5', kind:'claude'},
   {id:'xai', label:'xAI', base:'https://api.x.ai/v1', model:'grok-4-fast', kind:'openai'},
@@ -130,7 +217,8 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const state = {provider:'gemini', docs:[], chunks:[]};
+const BUILD='build 0.11.18 · 2026-12-28 11:20';
+const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const AR_MAP = {'\u0623':'\u0627','\u0625':'\u0627','\u0622':'\u0627','\u0671':'\u0627','\u0649':'\u064A','\u0626':'\u064A','\u0624':'\u0648','\u0629':'\u0647'};
@@ -152,6 +240,32 @@ function stem(w){
 }
 function tokens(t){ return norm(t).split(' ').filter(w=>w.length>1 && !STOP.has(w)).map(stem); }
 
+function nearWord(hay, w){
+  if(hay.includes(w)) return true;
+  if(w.length<3) return false;
+  const toks=hay.split(/[^\u0600-\u06FF]+/);
+  for(let i=0;i<toks.length;i++){
+    const t=toks[i];
+    if(Math.abs(t.length-w.length)>1) continue;
+    let d=0, a=0, b=0;
+    while(a<w.length && b<t.length && d<2){
+      if(w[a]===t[b]){ a++; b++; continue; }
+      d++;
+      if(w.length>t.length) a++;
+      else if(t.length>w.length) b++;
+      else { a++; b++; }
+    }
+    if(d + (w.length-a) + (t.length-b) <= 1) return true;
+  }
+  return false;
+}
+function clipQuote(t, n){
+  t=(t||'').trim();
+  if(t.length<=n) return t;
+  const head=t.slice(0,n);
+  const cut=Math.max(head.lastIndexOf('. '), head.lastIndexOf('، '), head.lastIndexOf('؛ '), head.lastIndexOf('\n'));
+  return (cut>n*0.5 ? head.slice(0,cut+1) : head).trim()+'…';
+}
 function buildIndex(){
   const df = Object.create(null); let total=0;
   state.chunks.forEach(ch=>{
@@ -178,42 +292,110 @@ function bm25(q, limit){
     if(s>0) scored.push({ch,score:s});
   });
   scored.sort((a,b)=>b.score-a.score);
-  return scored.slice(0,limit);
+  const pool=scored.slice(0,Math.max(limit,8));
+  /* إعادة ترتيب بكلمات السؤال: المقطع اللي فيه كلمات السؤال النادرة أقرب للإجابة
+     من مقطع طويل بيشارك كلمة عامة زي «إجازة». */
+  const uniq=[...new Set(qt)];
+  pool.forEach(h=>{
+    const t=new Set(Object.keys(h.ch.tf||{}));
+    const cov=uniq.length? uniq.filter(w=>t.has(w)).length/uniq.length : 0;
+    h.final=h.score*(0.25+1.5*cov);
+  });
+  pool.sort((a,b)=>b.final-a.final);
+  return pool.slice(0,limit);
 }
 
 function addDoc(title, pages){
   pages.forEach((text, i)=>{
-    const clean=(text||'').replace(/\s+/g,' ').trim();
+    let clean=(text||'').normalize('NFKC').replace(/\u0640/g,'').replace(/\s+/g,' ').trim();
+    /* PDFs بتطلع ليجاتشر لام-ألف مقلوب: «األجر» بدل «الأجر» — نصلحه قبل الفهرسة */
+    clean = clean.replace(/األ/g,'الأ').replace(/اإل/g,'الإ').replace(/اآل/g,'الآ').replace(/اال/g,'الا');
     if(clean.length<40) return;
-    const size=800;
-    for(let p=0;p<clean.length;p+=size){
-      state.chunks.push({title, page:i+1, text:clean.slice(p,p+size)});
-    }
+    /* القطع على حدود المادة: في اللوائح المادة هي الوحدة اللي بتجاوب على السؤال،
+       والقطع بالحجم بيلغي رقم أو شرط جوه نص المادة. */
+    const parts=clean.split(/(?=الماد[ةه]\s*[\)\(\u0660-\u0669\d])/).map(x=>x.trim()).filter(x=>x.length>40);
+    const segs=[];
+    parts.forEach(x=>{
+      if(x.length<=2000){ segs.push(x); return; }
+      for(let p=0;p<x.length;p+=2000) segs.push(x.slice(p,p+2000));
+    });
+    if(!segs.length) segs.push(clean.slice(0,1200));
+    const out=[];
+    segs.forEach(x=>{
+      if(out.length && x.length<120) out[out.length-1]+=' '+x;
+      else out.push(x);
+    });
+    out.forEach(x=>state.chunks.push({title, page:i+1, text:x}));
   });
   state.docs.push({title, pages:pages.length});
   renderDocs();
 }
 function renderDocs(){
-  document.getElementById('docs').innerHTML = state.docs.map(d=>`<span class="dchip">${esc(d.title)} · ${d.pages} صفحة</span>`).join('');
+  document.getElementById('docs').innerHTML = state.docs.map(d=>`<span class="dchip">${esc(d.title)} · ${d.pages} صفحة <button class="del" data-t="${esc(d.title)}" title="حذف">×</button></span>`).join('');
+  document.querySelectorAll('#docs .del').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); dropDoc(b.dataset.t); }; });
   document.getElementById('stat').textContent = `${state.docs.length} مستند · ${state.chunks.length} مقطع مفهرس`;
+  const h=document.getElementById('hint');
+  if(h) h.textContent = state.chunks.length ? 'اسأل عن أي بند — الإجابة بتيجي بمصادر وأرقام صفحات.' : 'ارفع لائحة الأول وبعدين اسأل';
 }
 function getKey(){ return localStorage.getItem('madarek_key_'+state.provider) || ''; }
+function say(id, text, kind){
+  const el=document.getElementById(id); if(!el) return;
+  el.className='msg'+(text?' show '+kind:'');
+  el.textContent=text||'';
+}
+function keyName(){ const p=PROVIDERS.find(x=>x.id===state.provider); return p?p.label:state.provider; }
+function classify(e){
+  /* a provider failure the customer can act on, in his words, not the API's */
+  const m=(e&&e.message)||'';
+  if(e&&e.kind) return e;
+  if(/^429|quota|rate.?limit/i.test(m)) return {kind:'quota', text:'الحصة المجانية خلصت مؤقتًا عند '+keyName()+'. جرّب تاني بعد شوية أو بدّل المزوّد.'};
+  if(/^401|^403|API key not valid|API_KEY_INVALID|invalid.?api.?key|unauthor/i.test(m))
+    return {kind:'key', text:'المفتاح مرفوض من '+keyName()+'. اتأكد إنه كامل ومفعّل، أو امسحه وجرّب مزوّد تاني.'};
+  if(/^400/.test(m)) return {kind:'key', text:keyName()+' رفض الطلب (400). غالبًا المفتاح غلط أو الموديل مش متاح لحسابك.'};
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))
+    return {kind:'net', text:'مفيش اتصال ب'+keyName()+'. اتأكد من النت، أو اسأل من غير مفتاح وهتعرض المقاطع.'};
+  if(/abort/i.test(m)) return {kind:'timeout', text:keyName()+' اتأخر أكتر من 45 ثانية. جرّب سؤال أقصر.'};
+  return {kind:'other', text:'النداء فشل: '+m.slice(0,160)};
+}
 async function callProvider(system, user){
   const p = PROVIDERS.find(x=>x.id===state.provider); const key=getKey();
   if(!key) return null;
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),45000);
   if(p.kind==='gemini'){
-    const r = await fetch(`${p.base}/models/${p.model}:generateContent?key=${encodeURIComponent(key)}`,{
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
-        generationConfig:{temperature:0, maxOutputTokens:900}})});
-    if(!r.ok) throw new Error('Gemini: '+r.status+' '+(await r.text()).slice(0,160));
-    const d = await r.json();
-    return (d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts||[]).map(x=>x.text||'').join('');
+    /* لو موديل رجع 429/503 (حصة خلصت أو زحمة) جرّب اللي بعده قبل ما نستسلم */
+    const models=[p.model].concat(p.fallbacks||[]);
+    let lastErr=null;
+    for(const mdl of models){
+      const ctl2=new AbortController(); const t2=setTimeout(()=>ctl2.abort(),45000);
+      try{
+        const r = await fetch(`${p.base}/models/${mdl}:generateContent?key=${encodeURIComponent(key)}`,{
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
+            generationConfig:{temperature:0, maxOutputTokens:900}}), signal:ctl2.signal});
+        clearTimeout(t2);
+        if(!r.ok){
+          const body=(await r.text()).slice(0,160);
+          const e=new Error('Gemini: '+r.status+' '+body); e.status=r.status;
+          if(r.status===429||r.status===500||r.status===503){ lastErr=e; continue; }
+          throw e;
+        }
+        const d = await r.json();
+        try{ window.MODEL_USED=mdl; }catch(e){}
+        return (d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts||[]).map(x=>x.text||'').join('');
+      }catch(e){
+        clearTimeout(t2);
+        if(/abort/i.test(e.message)) throw e;
+        if(e.status===429||e.status===500||e.status===503){ lastErr=e; continue; }
+        throw e;
+      }
+    }
+    throw lastErr||new Error('Gemini: كل الموديلات مشغولة دلوقتي');
   }
   if(p.kind==='claude'){
     const r = await fetch(`${p.base}/messages`,{method:'POST',
       headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body: JSON.stringify({model:p.model, max_tokens:900, system, messages:[{role:'user',content:user}]})});
+      body: JSON.stringify({model:p.model, max_tokens:900, system, messages:[{role:'user',content:user}]}), signal:ctl.signal});
+    clearTimeout(t);
     if(!r.ok) throw new Error('Claude: '+r.status+' '+(await r.text()).slice(0,160));
     const d = await r.json(); return (d.content||[]).map(c=>c.text||'').join('');
   }
@@ -221,7 +403,8 @@ async function callProvider(system, user){
   const r = await fetch(`${base}/chat/completions`,{method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
     body: JSON.stringify({model:p.model, temperature:0, max_tokens:900,
-      messages:[{role:'system',content:system},{role:'user',content:user}]})});
+      messages:[{role:'system',content:system},{role:'user',content:user}]}), signal:ctl.signal});
+  clearTimeout(t);
   if(!r.ok) throw new Error(p.label+': '+r.status+' '+(await r.text()).slice(0,160));
   const d = await r.json();
   return (d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||'';
@@ -229,7 +412,14 @@ async function callProvider(system, user){
 
 const SYSTEM = 'أنت مساعد معرفة عربي. جاوب من المقاطع المعطاة فقط.\n' +
   'لكل جملة في إجابتك لازم اقتباس حرفي من المقطع بين «...» وبعده رقم المقطع [n].\n' +
-  'ممنوع تخترع رقم أو مدة مش موجودة في المقاطع. لو المعلومة مش موجودة اكتب: مش لاقي المعلومة في الملفات.';
+  'ممنوع تخترع رقم أو مدة مش موجودة في المقاطع. لو المعلومة مش موجودة اكتب: مش لاقي المعلومة في الملفات.\n' +
+  'لو السؤال عن مبلغ أو نسبة أو رقم والملفات بتذكر الموضوع من غير ما تحدد رقم، اكتب إن الملف مش بيحدد المبلغ أو النسبة دي، ومتخترعش رقم من عندك.\n' +
+  'لو السؤال فيه أكتر من جزء، جاوب كل جزء في سطر لوحده واذكر الرقم أو المدة في كل سطر.\n' +
+  'اكتب الأرقام والنسب زي ما هي بالظبط (مثال: 50% أو خمسين بالمئة) ومتسيبش رقم من غير ما تكتبه.\n' +
+  'ممنوع تنقل مقطع كامل كإجابة — استخرج الجملة اللي فيها المعلومة وبس.\n' +
+  'متسيبش جزء من السؤال من غير جواب؛ لو مش موجود اكتب: مش لاقي المعلومة في الملفات.\n' +
+  'ابدأ بسطر «خلاصة:» وجملة واحدة بكلماتك انت فيها كل الأرقام، وبعدها الاقتباسات اللي تأكدها. لو مش قادر تكتب خلاصة مؤكدة سيبها واكتب الاقتباسات بس.\n' +
+  'لو السؤال عن مدة أو عدد، اكتب الرقم الأساسي (زي مدة الإجازة كلها) في أول جملة قبل أي شرط أو تفصيل، وبعدين التفاصيل.';
 
 function coverage(quote, target){
   const q=tokens(quote), t=new Set(tokens(target));
@@ -264,69 +454,352 @@ function esc(s){ return (s||'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<
 
 async function ask(){
   const q=document.getElementById('q').value.trim();
-  if(!q) return;
-  const btn=document.getElementById('send'); btn.disabled=true;
+  const btn=document.getElementById('send');
+  if(!q){
+    document.getElementById('q').focus();
+    document.getElementById('hint').textContent='اكتب سؤالك الأول — مثال: كم يوم إجازة سنوية؟';
+    return;
+  }
+  if(!state.chunks.length){
+    const box0=document.createElement('div'); box0.className='ans';
+    box0.innerHTML=`<div class="q">${esc(q)}</div><div class="banner">لسه مفيش مستند مفهرس. ارفع لائحة أو عقد PDF فوق، وبعد ما يتفهرس اسأل تاني.</div>`;
+    document.getElementById('thread').prepend(box0);
+    document.getElementById('drop').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  state.busy=true; btn.disabled=true; btn.textContent='بيدوّر…'; try{ window.MODEL_USED=''; }catch(e){}
   const thread=document.getElementById('thread');
   const box=document.createElement('div'); box.className='ans';
   box.innerHTML=`<div class="q">${esc(q)}</div><div class="body ts">بيدوّر…</div>`;
+  /* لو الرد اتأخر: قول للمستخدم إنه لسه شغال بدل سبينر ساكت */
+  const slowT=setTimeout(()=>{ const b=box.querySelector('.body'); if(b && b.textContent.indexOf('بيدوّر')===0) b.textContent='بيدوّر… الرد بيتأخر شوية، لسه بجيب الإجابة'; },8000);
   thread.prepend(box);
+  bringIntoView(box);
   try{
-    const hits=bm25(q,5);
+    let hits=bm25(q,5);
+    /* المقطع اللي بعده على نفس الصفحة: كتير من المواد بتقعد جنب بعضها (المادة ٣٢
+       والراية الطبية بعدها)، فالسؤال اللي بيوصف العنوان مش بيوصف كلمات المادة.
+       بنزود جيران أفضل النتايج عشان المادة الصح تبقى في السياق، ومحدش يقدر
+       يستشهد بحاجة مش موجودة لأن التحقق بيقرأ نفس المقاطع. */
+    try{
+      const nb=[];
+      hits.forEach(h=>{
+        const ix=state.chunks.indexOf(h.ch);
+        const n1=(ix>=0&&ix+1<state.chunks.length)?state.chunks[ix+1]:null;
+        if(n1&&(n1.text||'').length>60&&n1.page===h.ch.page&&!hits.some(x=>x.ch===n1)&&!nb.some(x=>x.ch===n1)) nb.push({ch:n1,score:0,final:0});
+      });
+      if(nb.length) hits=hits.concat(nb.slice(0,3));
+    }catch(e){}
     if(!hits.length){ box.querySelector('.body').textContent='مفيش مستندات مطابقة لسؤالك.'; btn.disabled=false; return; }
     const cited=hits.map(h=>h.ch);
     const ctx=hits.map((h,i)=>`[${i+1}] الملف: ${h.ch.title} — صفحة ${h.ch.page}\n${h.ch.text}`).join('\n\n');
     let answer=null, mode='extractive', err='';
     try{
       const raw=await callProvider(SYSTEM, `المقاطع:\n${ctx}\n\nالسؤال: ${q}`);
+      try{ window.RAW=(raw||'').slice(0,1200);
+           window.HITS=hits.map(h=>({page:h.ch.page, txt:(h.ch.text||'').slice(0,40), s:+(h.score||0).toFixed(2), f:+(h.final||0).toFixed(2)}));
+      }catch(e){}
       if(raw){
         const parts=raw.split(/(?<=[.؟!])\s+/); const kept=[];
+        const norm=s=>(s||'').replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660));
         parts.forEach(s=>{
           const m=s.match(/«([^»]{8,400})»/);
-          if(!m){ return; }
           const n=(s.match(/\[(\d{1,2})\]/)||[])[1];
           const idx=n?parseInt(n,10)-1:0;
           const target=hits[idx]?hits[idx].ch.text:'';
-          if(coverage(m[1], target)>=0.8) kept.push(s);
+          if(m){
+            let ok = target && coverage(m[1], target)>=0.8;
+            if(!ok){ for(let hi=0; hi<hits.length; hi++){ if(coverage(m[1], hits[hi].ch.text)>=0.8){ ok=true; break; } } }
+            if(ok) kept.push(s);
+            return;
+          }
+          /* no quote: keep the sentence when it cites a chunk and every number in
+             it is printed there. Without this the app deletes every sentence the
+             model writes in its own words, which is what forces the chunk dump. */
+          if(!n) return;
+          const nums=(s.match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
+          if(nums.length && nums.every(x=>norm(target).includes(norm(x)))) kept.push(s);
         });
-        if(kept.length){ answer=kept.join(' '); mode='model'; }
-        else { err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.'; }
+        /* خلاصة بكلمات التطبيق مش الموديل: تتقبل بس لو كل رقم فيها موجود في مقطع
+           مستشهد بيه؛ وإلا تتشال ويفضل الاقتباس لوحده. */
+        let sum='';
+        const sm=raw.match(/خلاصة\s*:\s*([^\n«]{10,300})/);
+        if(sm){
+          const strip=w=>(w||'').replace(/\u0640/g,'').replace(/[\u064B-\u0652\u0670]/g,'');
+          const all=strip(hits.map(h=>norm(h.ch.text)).join(' '));
+          /* الأرقام في الملخص ممكن تكون أرقام أو كلام (خمسة، ثلاثة...): الاتنين
+             لازم يكونوا موجودين في المقاطع، وإلا الملخص بيتشال. */
+          const WORDS=['واحد','واحدة','اثنان','اثنين','ثلاثة','ثلاث','أربعة','أربع','خمسة','خمس','ستة','ست','سبعة','سبع','ثمانية','ثماني','تسعة','تسع','عشرة','عشر','عشرون','عشرين','ثلاثون','ثلاثين','أربعون','أربعين','خمسون','خمسين','مئة','مائة','ألف','سنة','سنوات','شهر','أشهر','يوم','أيام'];
+          const digits=(sm[1].match(/[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g)||[]);
+          const words=sm[1].split(/[^\u0600-\u06FF]+/).filter(w=>WORDS.includes(w));
+          let okAll=digits.every(x=>all.includes(norm(x))) && words.every(w=>nearWord(all, strip(w)));
+          /* جملة من نوع «اللائحة مش بتحدد الرقم» مسموحة بس لو الموضوع موجود فعلاً في
+             المقاطع ومفيش فيها رقم أو نسبة أو مبلغ. لو الموضوع مش موجود خالص،
+             دي إجابة تانية («مش في المستند») ومش من حقها تستخدم الصيغة الواثقة. */
+          const NEGRE=/(مش بيحدد|ما بيحددش|مش بتحدد|لا يحدد|لم تحدد|لم يحدد|غير محدد|مش محدد|لا توجد نسبة|لا يوجد مبلغ|مفيش نسبة|مفيش مبلغ|مش مذكور|لم يذكر|لا ينص|غير منصوص|مش منصوص)/;
+          if(okAll && NEGRE.test(sm[1])){
+            const STOPN=['كم','هل','ايه','إيه','في','من','على','عن','مع','اللي','التي','الذي','هي','هو','يكون','تكون','اللائحة','لائحة','الملف','الملفات','قيمة','نسبة','مبلغ','عدد','مدة'];
+            const tw=(q.match(/[\u0600-\u06FF]{3,}/g)||[]).map(w=>w.replace(/^ال/,'')).filter(w=>w.length>=3 && !STOPN.includes(w) && !STOPN.includes('ال'+w));
+            const hitTopic=(c,w)=>c.indexOf(w)>=0 || c.indexOf('ال'+w)>=0 || c.indexOf(w+'ة')>=0 || nearWord(c, w);
+            const topicHits=hits.filter(h=>{ const c=strip(h.ch.text||''); return tw.some(w=>hitTopic(c,w)); });
+            const moneyIn=/ريال|%|٪|بالمئة|في المئة/.test(topicHits.map(h=>h.ch.text||'').join(' '));
+            okAll = tw.length>0 && topicHits.length>0 && !moneyIn;
+          }
+          try{ window.SUM={found:true, len:sm[1].length, digits:digits, words:words, ok:okAll, missing:words.filter(w=>!nearWord(all, strip(w)))}; }catch(e){}
+          if(okAll) sum=sm[1].trim()+' ';
+        }
+        /* لو الموديل مكتبش ملخص: نداء واحد قصير للملخص بس، ويتحقق بنفس القاعدة */
+        if(!sum && hits.length){
+          try{
+            const ask2='السؤال: '+q+'\n\n'+hits.slice(0,3).map((h,i)=>'['+(i+1)+'] '+(h.ch.text||'').slice(0,700)).join('\n\n');
+            const sm2=await callProvider('اكتب جملة واحدة بالعربي تلخص الإجابة من المقاطع، واذكر كل رقم فيها. بدون أي اقتباس وبدون «».', ask2);
+            if(sm2){
+              const cand=(sm2||'').replace(/^\s*خلاصة\s*:\s*/,'').replace(/[«»]/g,'').trim().slice(0,300);
+              if(cand.length>8){
+                const strip2=w=>(w||'').replace(/\u0640/g,'').replace(/[\u064B-\u0652\u0670]/g,'');
+                const all2=strip2(hits.map(h=>norm(h.ch.text)).join(' '));
+                const d2=(cand.match(/[0-9\u0660-\u0669]+/g)||[]);
+                const w2=cand.split(/[^\u0600-\u06FF]+/).filter(w=>WORDS.includes(w));
+                if(d2.every(x=>all2.includes(norm(x))) && w2.every(w=>nearWord(all2, strip2(w)))) sum=cand+' ';
+                window.SUM2={used:true, ok:!!sum};
+              }
+            }
+          }catch(e2){}
+        }
+        if(kept.length){ answer=sum+kept.join(' '); mode='model'; }
+        else if(sum){ answer=sum.trim(); mode='model'; }
+        else {
+          /* إجابة عن المستند نفسه: «اللائحة مش بتحدد الرقم». تتقبل بشروط:
+             الموضوع موجود في المقاطع، والنص مش بيذكر أي رقم، ومش مقتبسة من مقطع. */
+          let negSent=null;
+          try{
+            const m=raw.match(/([^\n«»]{6,220}?(?:مش بيحدد|ما بيحددش|مش بتحدد|لا يحدد|لم تحدد|لم يحدد|غير محدد|مش محدد|لا توجد نسبة|لا يوجد مبلغ|مفيش نسبة|مفيش مبلغ|مش مذكور|لم يذكر|لا ينص|غير منصوص|مش منصوص)[^\n«»]{0,140})/);
+            if(m){
+              const sent=m[1].trim().replace(/^[\s:،.\-]+/,'').replace(/\s+/g,' ');
+              const stripN=w=>(w||'').replace(/\u0640/g,'').replace(/[\u064B-\u0652\u0670]/g,'');
+              if(sent.length>=10 && !/[0-9\u0660-\u0669%٪]/.test(sent.replace(/\[\d{1,2}\]/g,' '))){
+                const STOP=['كم','هل','ايه','إيه','في','من','على','عن','مع','اللي','التي','الذي','هي','هو','يكون','تكون','بيحدد','بتحدد','اللائحة','لائحة','الملف','الملفات','قيمة','نسبة','مبلغ','عدد','مدة'];
+                const words=(q.match(/[\u0600-\u06FF]{4,}/g)||[]).filter(w=>!STOP.includes(w));
+                const corpus=stripN(hits.map(h=>norm(h.ch.text)).join(' '));
+                if(words.length && words.some(w=>corpus.indexOf(stripN(w))>=0 || nearWord(corpus, stripN(w)))) negSent=sent;
+              }
+            }
+          }catch(e){}
+          if(negSent){ answer=negSent; mode='negative'; }
+          else err='الموديل مارجّعش اقتباس حرفي متحقق منه، فعرضت المقتطفات.';
+        }
       }
-    }catch(e){ err='النداء فشل: '+e.message; }
+    }catch(e){ const c=classify(e); err=c.text; say('keyMsg', (c.kind==='key'||c.kind==='quota')?c.text:'', c.kind==='quota'?'warn':'bad'); }
     if(!answer){
-      answer = hits.slice(0,3).map((h,i)=>`«${esc(h.ch.text.slice(0,220))}…» [${i+1}]`).join(' ');
+      answer = hits.slice(0,3).map((h,i)=>`«${esc(clipQuote(h.ch.text,400))}…» [${i+1}]`).join(' ');
     }
     const conf=confidenceOf(cited);
     let html=`<div class="q">${esc(q)}</div>`;
-    if(mode==='extractive') html+=`<div class="banner">وضع المقتطفات — مفيش مفتاح مزوّد، فالمقاطع هي الإجابة بأرقام صفحاتها.</div>`;
+    if(mode==='extractive') html+=`<div class="banner">${getKey()?'وضع المقتطفات — النداء للمزوّد ما نجحش، فالمقاطع هي الإجابة بأرقام صفحاتها.':'وضع المقتطفات — مفيش مفتاح مزوّد، فالمقاطع هي الإجابة بأرقام صفحاتها.'}</div>`;
     html+=`<div class="body">${answer.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="cite">${n}</span>`)}</div>`;
+    if(mode==='negative') html+=`<div class="banner">دي إجابة عن المستند نفسه، مش اقتباس منه — راجع المادة في المصادر تحت.</div>`;
     html+=`<div class="srcline">`+hits.map((h,i)=>`<span class="schip">[${i+1}] ${esc(h.ch.title)} · صفحة ${h.ch.page}</span>`).join('')+`</div>`;
     html+=`<div class="conf ${conf.label}">${esc(conf.text)}</div>`;
+    try{ const pm=(PROVIDERS.find(x=>x.id===state.provider)||{}).model; if(window.MODEL_USED&&pm&&window.MODEL_USED!==pm) html+=`<div class="srcline"><span class="schip">الموديل الأساسي كان مشغول، الإجابة دي على موديل احتياطي (${esc(window.MODEL_USED)})</span></div>`; }catch(e){}
     if(err) html+=`<div class="err">${esc(err)}</div>`;
     box.innerHTML=html;
-  }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; }
-  btn.disabled=false;
+    bringIntoView(box);
+  }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; bringIntoView(box); }
+  try{ clearTimeout(slowT); }catch(e){}
+  try{ window.LAST={mode:(typeof mode!=='undefined'?mode:''), err:(typeof err!=='undefined'?err:'')||'', answer:(answer||'').slice(0,120)}; }catch(e){}
+  state.busy=false; btn.textContent='اسأل'; syncSend();
 }
 
-async function readPdf(file){
-  const buf=await file.arrayBuffer();
-  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
-  const pages=[];
-  for(let i=1;i<=pdf.numPages;i++){
-    const page=await pdf.getPage(i); const tc=await page.getTextContent();
-    pages.push(tc.items.map(it=>it.str).join(' '));
+const MAX_PAGES=400;
+const ARANY=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+/* One line of a PDF page, rebuilt in reading order.
+   Many Arabic PDFs store a line in visual order, so the extractor's order is
+   backwards and a quoted answer would read reversed. Sort by x, then merge the
+   fragments of one word (kashida splits them with a gap of about zero or less). */
+function pdfLine(items, opt){
+  const o=opt||{};
+  /* Some PDFs carry the word space inside the text item (the kashida runs are
+     separate items with no space of their own). There the right join is no
+     separator at all, in right-to-left order: inserting one shreds every word. */
+  if(o.mode==='none'){
+    const ws=items.map(it=>({str:it.str, x0:it.transform[4]}));
+    const rtl0=ARANY.test(ws.map(w=>w.str).join(''));
+    ws.sort((a,b)=> rtl0 ? (b.x0-a.x0) : (a.x0-b.x0));
+    return ws.map(w=>w.str).join('');
   }
-  return pages;
+  const limit=o.limit;
+  /* words first: pdf.js emits whole words in stream order, and some words are
+     split into pieces by kashida. Merging in stream order keeps a word intact;
+     sorting the pieces by x would scramble it (البشرية -> البرشية). */
+  const words=[]; let cur=null;
+  items.forEach(it=>{
+    const x0=it.transform[4], x1=x0+(it.width||0);
+    const lim = (limit&&limit>0) ? limit : 1.6;
+    if(cur && (cur.x1-x0)<=lim){ cur.str+=it.str; cur.x1=Math.max(cur.x1,x1); }
+    else { if(cur) words.push(cur); cur={str:it.str, x0:x0, x1:x1}; }
+  });
+  if(cur) words.push(cur);
+  const rtl=ARANY.test(words.map(w=>w.str).join(''));
+  words.sort((a,b)=> rtl ? (b.x0-a.x0) : (a.x0-b.x0));
+  return words.map(w=>w.str).join(' ');
+}
+/* Article numbers prove a document's digits are reversed: 11 -> 21 is a +10
+   jump whose second number, reversed, is the first + 1 (that is 12 printed
+   backwards). Nothing is rewritten unless that signature repeats. */
+function digitOrderReversed(pages){
+  const nums=[];
+  pages.forEach((t,i)=>{
+    const s=(t||'').replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660));
+    const re=/الماد[هة]\s*\)?\s*(\d{1,3})\s*\)?/g; let m;
+    while((m=re.exec(s))) nums.push(parseInt(m[1],10));
+  });
+  const two=nums.filter(n=>n>=10&&n<=99); let tell=0;
+  for(let i=1;i<two.length;i++){
+    const a=two[i-1], b=two[i];
+    const rv=parseInt(String(b).split('').reverse().join(''),10);
+    if(b-a===10 && rv===a+1) tell++;
+  }
+  return tell>=4;
+}
+function fixDigitOrder(pages){
+  if(!digitOrderReversed(pages)) return pages;
+  return pages.map(t=>(t||'').replace(/\d{2,4}/g,r=>r.split('').reverse().join('')));
+}
+/* One threshold per page, taken from where the page's own gaps divide:
+   kashida joins are narrow, word spaces are wide. If the page has no clear
+   divide, use a safe fraction of the glyph size and say the page is unsure
+   rather than guessing silently. */
+function gapLimit(rows){
+  let itemsWithSpace=0, itemsAll=0;
+  rows.forEach(r=>r.items.forEach(it=>{ itemsAll++; if(/\s/.test(it.str||'')) itemsWithSpace++; }));
+  const share=itemsAll? itemsWithSpace/itemsAll : 0;
+  /* When the word space lives inside the text item, no separator belongs between
+     items: joining them in right-to-left order rebuilds the line exactly. When it
+     does not, a small fixed gap is what separates words, which is the case the
+     synthetic sample and simple PDFs use. In between, the page is ambiguous: take
+     the safe path and say so. */
+  if(share>=0.25) return {mode:'none', limit:0, sure:true, share:share};
+  if(share<=0.08) return {mode:'space', limit:1.6, sure:true, share:share};
+  return {mode:'space', limit:1.6, sure:false, share:share};
+}
+async function readPdf(file, onPage){
+  const buf=await file.arrayBuffer();
+  let pdf;
+  try{ pdf=await pdfjsLib.getDocument({data:buf}).promise; }
+  catch(e){
+    const m=(e&&e.message)||'';
+    const x=new Error('');
+    x.kind=(e&&e.name==='PasswordException')||/password/i.test(m)?'locked':'corrupt';
+    throw x;
+  }
+  const total=pdf.numPages, upto=Math.min(total,MAX_PAGES), pages=[];
+  let unsure=false;
+  for(let i=1;i<=upto;i++){
+    const page=await pdf.getPage(i); const tc=await page.getTextContent();
+    const rows=[];
+    tc.items.forEach(it=>{
+      if(!it.str) return;
+      const y=it.transform[5]||0;
+      let row=rows.find(r=>Math.abs(r.y-y)<=3);
+      if(!row){ row={y:y, items:[]}; rows.push(row); }
+      row.items.push(it);
+    });
+    rows.sort((a,b)=>b.y-a.y);
+    /* Choose the join per page by measuring the result instead of assuming it:
+       a wrong join shows up as one-character crumbs or as runaway glued words. */
+    const gl=gapLimit(rows);
+    let bestText='', bestScore=Infinity;
+    [{mode:'none',limit:0},{mode:'space',limit:1.6}].forEach(o=>{
+      const t=rows.map(r=>pdfLine(r.items,o)).join('\n');
+      const tk=(t||'').split(/\s+/).filter(Boolean);
+      const crumbs=tk.filter(x=>x.length===1).length;
+      const runaways=tk.filter(x=>x.length>18).length;
+      /* a digit stuck to a letter is the signature of two words glued together */
+      const glued=tk.filter(x=>/[0-9\u0660-\u0669][\u0600-\u06FF]|[\u0600-\u06FF][0-9\u0660-\u0669]/.test(x)).length;
+      const score=2*crumbs + 3*glued + runaways;
+      if(score<bestScore){ bestScore=score; bestText=t; }
+    });
+    if(!gl.sure) unsure=true;
+    pages.push(bestText);
+    if(onPage && i%5===0) onPage(i,upto);
+  }
+  return {pages: fixDigitOrder(pages), total, upto, unsure};
+}
+function charsIn(pages){ return pages.reduce((a,p)=>a+(p||'').trim().length,0); }
+async function readOneFile(f, notes){
+  /* one place that decides whether a file can be indexed, and says why not */
+  const base=f.name.replace(/\.[^.]+$/,'');
+  try{
+    if(!/\.pdf$/i.test(f.name) && !/\.(txt|md)$/i.test(f.name)){
+      notes.push(f.name+': نوع ملف مش مدعوم (PDF أو TXT بس).'); return null;
+    }
+    if(f.size > 40*1024*1024){ notes.push(f.name+': أكبر من 40 ميجا — قسّمه أو اضغطه.'); return null; }
+    if(/\.pdf$/i.test(f.name)){
+      say('fileMsg','بقرا '+f.name+'…','warn');
+      const got=await readPdf(f, (i,n)=>say('fileMsg',`بقرا ${f.name} — صفحة ${i} من ${n}`,'warn'));
+      if(charsIn(got.pages) < 120){
+        notes.push(f.name+': الملف صور مش نص (مفيش طبقة نص) — مش هينفع أقراه. محتاج PDF بنص، أو تعمله OCR الأول.');
+        return null;
+      }
+      const _toks=(got.pages.join(' ')||'').trim().split(/\s+/).filter(Boolean);
+      const _avg=_toks.length? _toks.reduce((a,t)=>a+t.length,0)/_toks.length : 0;
+      if(_avg>0 && _avg<2){
+        notes.push(f.name+': طبقة النص طلعت مقطّعة حرف حرف (متوسط طول الكلمة '+_avg.toFixed(1)+' حرف) — مش هفهرسها عشان الإجابات متطلعش غلط. جرّب نسخة تانية من الملف أو اعمل OCR.');
+        return null;
+      }
+      /* حروف من بلوكات غريبة (سيريلية وغيرها) معناها خرطوشة الخط في الملف مش مظبوطة:
+         النص بيتقرا لكن مش موثوق، فنقولها للمستخدم بدل ما نسكت. */
+      const _odd=_toks.filter(t=>/[\u0400-\u04FF\u0500-\u052F\u1C80-\u1C8F]/.test(t)).length;
+      if(_toks.length && _odd/_toks.length>0.10){
+        notes.push(f.name+': طبقة النص فيها حروف غريبة ('+Math.round(100*_odd/_toks.length)+'% من الكلمات) — غالبًا خط الملف مش متسجل صح، فالإجابات ممكن تطلع مش دقيقة. جرّب نسخة تانية من الملف.');
+      }
+      if(got.unsure) notes.push(f.name+': مش كل الصفحات كان فيها فاصل واضح بين الكلمات — النص اتفهرس على أفضل تقدير، راجع الاقتباسات.');
+      if(got.total>MAX_PAGES) notes.push(f.name+`: الملف ${got.total} صفحة — فهرست أول ${MAX_PAGES} صفحة بس.`);
+      return {pages:got.pages, base:base};
+    }
+    const text=await f.text();
+    if((text||'').trim().length < 40){ notes.push(f.name+': الملف فاضي أو نصه قليل جدًا.'); return null; }
+    return {pages:[text], base:base};
+  }catch(e){
+    if(e.kind==='locked') notes.push(f.name+': الملف محمي بكلمة سر — افتحه وشيل الحماية الأول.');
+    else if(e.kind==='corrupt') notes.push(f.name+': المتصفح مش قادر يفتح الملف ده (بنية PDF غير معتادة). جرّب تصدّره تاني من البرنامج اللي عملته، أو حوّله لـPDF ببرنامج تاني — الملف نفسه ممكن يكون سليم في برامج تانية.');
+    else notes.push(f.name+': مقدرتش أقراه ('+((e&&e.message)||'خطأ غير معروف').slice(0,80)+').');
+    return null;
+  }
+}
+function reportFiles(added, notes){
+  /* مستند اتفهرس بس مفيش منه ولا مقطع: غالبًا سكانر أو صور من غير طبقة نص.
+     الرسالة القديمة كانت بتقول «اتفهرس مستند — 0 مقطع» وكأن كل حاجة تمام. */
+  if(added && state.chunks.length===0){
+    say('fileMsg','الملف اتفهرس بس مفيش فيه نص مقروء — غالبًا صور أو سكانر. التطبيق محتاج PDF فيه طبقة نص: جرّب نسخة فيها نص، أو شغّل OCR على الملف الأول.','bad');
+    return;
+  }
+  const ok = added? `اتفهرس ${added} مستند — ${state.chunks.length} مقطع.` : '';
+  const bad = notes.join(' · ');
+  if(bad) say('fileMsg', (ok?ok+' ':'')+bad, added?'warn':'bad');
+  else if(ok) say('fileMsg', ok, 'ok');
+  else say('fileMsg','', '');
 }
 async function handleFiles(files){
+  const typedTitle=(document.getElementById('docTitle').value||'').trim();
+  const notes=[]; let added=0;
   for(const f of files){
-    try{
-      if(/\.pdf$/i.test(f.name)){ const pages=await readPdf(f); addDoc(f.name.replace(/\.pdf$/i,''), pages); }
-      else { const text=await f.text(); addDoc(f.name.replace(/\.[^.]+$/,''), [text]); }
-    }catch(e){ alert('مقدرتش أقرا '+f.name+': '+e.message); }
+    const got=await readOneFile(f, notes);
+    if(!got) continue;
+    addDoc(typedTitle || got.base, got.pages); added++;
   }
+  if(typedTitle && added) document.getElementById('docTitle').value='';
   buildIndex();
+  reportFiles(added, notes);
 }
 
+function provSummary(){
+  const el=document.getElementById('provSum'); if(!el) return;
+  const p=PROVIDERS.find(x=>x.id===state.provider)||{label:state.provider};
+  el.textContent = getKey()
+    ? 'مفتاح محفوظ — '+p.label+'. الإجابات هتكون مصاغة باقتباس حرفي.'
+    : 'من غير مفتاح: بيشتغل بوضع المقتطفات — ارفع مستند وابدأ.';
+}
 function renderGrid(){
   document.getElementById('pgrid').innerHTML = PROVIDERS.map(p=>`
     <div class="ptile ${p.id===state.provider?'on':''}" data-id="${p.id}">
@@ -339,11 +812,40 @@ function renderGrid(){
   });
   const p=PROVIDERS.find(x=>x.id===state.provider);
   document.getElementById('pmodel').textContent='الموديل: '+p.model+' — '+p.base;
+  provSummary();
 }
 document.getElementById('key').addEventListener('input',e=>{
   localStorage.setItem('madarek_key_'+state.provider, e.target.value.trim());
+  say('keyMsg','','');
+  provSummary();
 });
-document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; };
+document.getElementById('provToggle').onclick=function(){
+  const b=document.getElementById('provBody');
+  const open = b.style.display==='none';
+  b.style.display = open?'block':'none';
+  this.setAttribute('aria-expanded', open?'true':'false');
+  this.textContent = open?'اقفل الإعدادات ▴':'اختار مزوّد وحط مفتاح ▾';
+  if(open){ const k=document.getElementById('key'); if(k) k.value=getKey(); }
+};
+document.getElementById('clearKey').onclick=()=>{ localStorage.removeItem('madarek_key_'+state.provider); document.getElementById('key').value=''; say('keyMsg','المفتاح اتشال — الأسئلة هتشتغل بوضع المقتطفات.','ok'); provSummary(); };
+function bringIntoView(el){
+  /* على الموبايل الإجابة بتطلع تحت الطيّة — نقرّبها للعين بدل ما المستخدم يفتكر إن مفيش حاجة حصلت */
+  try{
+    const r=el.getBoundingClientRect();
+    if(r.top > window.innerHeight-140 || r.top < 0) el.scrollIntoView({behavior:'smooth', block:'center'});
+  }catch(e){}
+}
+function syncSend(){
+  const b=document.getElementById('send'), q=document.getElementById('q');
+  if(!b||!q) return;
+  b.disabled = state.busy || !q.value.trim();
+}
+document.getElementById('q').addEventListener('input',()=>{
+  syncSend();
+  const h=document.getElementById('hint');
+  if(h && !document.getElementById('q').value.trim())
+    h.textContent = state.chunks.length ? 'اسأل عن أي بند — الإجابة بتيجي بمصادر وأرقام صفحات.' : 'ارفع لائحة الأول وبعدين اسأل';
+});
 document.getElementById('send').onclick=ask;
 document.getElementById('q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) ask(); });
 document.getElementById('drop').onclick=()=>document.getElementById('file').click();
@@ -356,7 +858,457 @@ document.getElementById('file').addEventListener('change',e=>handleFiles([...e.t
 }));
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 renderGrid();
-SAMPLE.forEach(d=>addDoc(d.title, d.pages));
+/* لا نحمّل أي مستندات في النسخة النضيفة */
 buildIndex();
+syncSend();
 </script>
+<script>
+/* ===== clean build: features that need no server ===== */
+const TOPICS = [
+  ['الإجازة السنوية', /الإجازة\s+السنوية|إجازة\s+سنوية/],
+  ['فترة الاختبار', /فترة\s+الاختبار|فترة\s+تجريبية/],
+  ['ساعات العمل', /ساعات\s+العمل|ساعة\s+يومي/],
+  ['مهلة الإخطار', /مهلة\s+الإخطار|إخطار\s+كتابي/],
+  ['بدل السكن', /بدل\s+السكن/],
+  ['الإجازة المرضية', /الإجازة\s+المرضية/],
+];
+const UNITS = [[/أشهر|شهر/, 'شهر'], [/ساعات|ساعة/, 'ساعة'], [/أيام|يوم/, 'يوم'], [/جنيه/, 'جنيه']];
+function unitOf(w){ for(const u of UNITS){ if(u[0].test(w)) return u[1]; } return ''; }
+function claimsOf(text, page){
+  const out=[], t=(text||'').replace(/\s+/g,' ');
+  TOPICS.forEach(function(pair){
+    const topic=pair[0], re=pair[1];
+    if(!re.test(t)) return;
+    const m = t.match(/(\d{1,6})\s*(أشهر|شهر|ساعات|ساعة|أيام|يوم|جنيه|%)/);
+    if(!m) return;
+    out.push({topic:topic, value:parseInt(m[1],10), unit:unitOf(m[2]), page:page});
+  });
+  return out;
+}
+function allClaims(){
+  const by={};
+  state.chunks.forEach(function(c){
+    claimsOf(c.text, c.page).forEach(function(cl){
+      if(!by[cl.topic]) by[cl.topic]={topic:cl.topic, doc:c.title, page:cl.page, value:cl.value, unit:cl.unit, text:c.text.slice(0,220)};
+    });
+  });
+  return by;
+}
+function docLabel(t){
+  const s=(t||'').trim();
+  if(!s) return 'المستند الموجود';
+  const looksLikeFile = /^[A-Za-z0-9._\-\s]+$/.test(s) || s.length < 9 || /^\d+$/.test(s);
+  return looksLikeFile ? 'المستند الموجود' : s;
+}
+const PENALTY_PATTERNS = [
+  ['الخصم من الأجر', /(?:الخصم|خصم)[^.\n]{0,70}?(\d{1,3})\s*(أيام|ايام|يوم)/],
+  ['التحقيق', /(?:التحقيق|تحقيق)[^.\n]{0,70}?(\d{1,3})\s*(أيام|ايام|يوم)/],
+  ['الجزاءات', /(?:الجزاءات|الجزاء)[^.\n]{0,70}?(\d{1,3})\s*(%|أيام|ايام|يوم)/]
+];
+function penaltyClaims(text, page){
+  const out=[]; const t=(text||'').replace(/\s+/g,' ');
+  const best={};
+  t.split(/[،.؛\n]/).forEach(function(clause){
+    PENALTY_PATTERNS.forEach(function(pair){
+      const m=clause.match(pair[1]);
+      if(!m) return;
+      const dist=m.index!=null?m.index:0;
+      if(best[pair[0]]===undefined || dist<best[pair[0]].dist) best[pair[0]]={dist:dist, m:m};
+    });
+  });
+  Object.keys(best).forEach(function(topic){
+    const m=best[topic].m;
+    out.push({topic:topic, value:parseInt(m[1],10), unit:(m[2]==='%'?'%':'يوم'), page:page});
+  });
+  return out;
+}
+function docClaims(title){
+  const out={};
+  state.chunks.filter(function(c){ return c.title===title; }).forEach(function(c){
+    claimsOf(c.text, c.page).concat(penaltyClaims(c.text, c.page)).forEach(function(cl){ if(!out[cl.topic]) out[cl.topic]=cl; });
+  });
+  return out;
+}
+function refreshEmpty(){
+  const has = state.docs.length>0;
+  const e=document.getElementById('emptyState'); if(e) e.style.display = has?'none':'block';
+  document.querySelectorAll('.exbtn').forEach(function(b){
+    b.disabled=!has; b.classList.toggle('on', has);
+    if(has) b.onclick=function(){ document.getElementById('q').value=b.textContent.trim(); ask(); };
+  });
+  const t=document.getElementById('tools'); if(t) t.style.display = has?'':'none';
+}
+state.raw = state.raw || [];
+const _addDoc = addDoc;
+addDoc = function(title, pages){
+  _addDoc(title, pages);
+  if(!state.raw.some(function(d){ return d.title===title; })) state.raw.push({title:title, pages:pages});
+  saveDocs(); refreshEmpty();
+};
+let IDB=null;
+function idbOpen(){
+  return new Promise(function(res, rej){
+    if(IDB) return res(IDB);
+    if(!window.indexedDB) return rej(new Error('no idb'));
+    const r=indexedDB.open('madarek',1);
+    r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); };
+    r.onsuccess=function(){ IDB=r.result; res(IDB); };
+    r.onerror=function(){ rej(r.error||new Error('idb')); };
+  });
+}
+function warnSave(msg){
+  const w=document.getElementById('saveWarn');
+  if(!w) return;
+  if(!msg){ w.style.display='none'; return; }
+  w.style.display='block'; w.textContent=msg;
+}
+function saveDocs(){
+  const data=state.raw||[];
+  idbOpen().then(function(db){
+    return new Promise(function(res, rej){
+      const tx=db.transaction('kv','readwrite');
+      tx.objectStore('kv').put(data,'docs');
+      tx.oncomplete=res; tx.onerror=function(){ rej(tx.error); };
+    });
+  }).then(function(){
+    warnSave('');
+    try{ localStorage.removeItem('madarek_docs'); }catch(e){}
+  }).catch(function(){
+    /* مفيش IndexedDB أو مساحة — بنرجع للتخزين الصغير ونحذّر */
+    try{
+      localStorage.setItem('madarek_docs', JSON.stringify(data));
+      warnSave('');
+    }catch(e){
+      warnSave('الكورس أكبر من مساحة المتصفح — نزّل نسخة احتياطية بـ«تصدير نسخة من الكورس» وافتحها في جهاز تاني بـ«استيراد كورس».');
+    }
+  });
+}
+function exportCorpus(){
+  const blob=new Blob([JSON.stringify({v:1, docs:state.raw||[]}, null, 1)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='madarek-corpus.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+async function importCorpus(file){
+  const txt=await file.text();
+  let data;
+  try{ data=JSON.parse(txt); }catch(e){ say('fileMsg','الملف ده مش نسخة كورس سليمة (JSON غير صالح).','bad'); return; }
+  const docs=(data && data.docs) || (Array.isArray(data)?data:[]);
+  if(!docs.length){ say('fileMsg','الملف سليم بس مفيش جواه مستندات.','warn'); return; }
+  docs.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
+  buildIndex(); refreshEmpty();
+}
+async function restoreDocs(){
+  let raw=[];
+  try{
+    const db=await idbOpen();
+    raw=await new Promise(function(res){
+      const tx=db.transaction('kv','readonly');
+      const q=tx.objectStore('kv').get('docs');
+      q.onsuccess=function(){ res(q.result||[]); };
+      q.onerror=function(){ res([]); };
+    });
+  }catch(e){ raw=[]; }
+  if(!Array.isArray(raw) || !raw.length){
+    try{ raw = JSON.parse(localStorage.getItem('madarek_docs')||'[]'); }catch(e){ raw=[]; }
+  }
+  if(!Array.isArray(raw) || !raw.length) return;
+  state.raw = raw.slice();
+  raw.forEach(function(d){ if(d && d.title && d.pages) addDoc(d.title, d.pages); });
+  buildIndex(); refreshEmpty();
+}
+function dropDoc(title){
+  state.raw = (state.raw||[]).filter(function(d){ return d.title!==title; });
+  state.docs = state.docs.filter(function(d){ return d.title!==title; });
+  state.chunks = state.chunks.filter(function(c){ return c.title!==title; });
+  saveDocs(); buildIndex(); renderDocs(); refreshEmpty();
+}
+restoreDocs();
+refreshEmpty();
+
+async function claimsForFile(file){
+  let pages=[];
+  if(/\.pdf$/i.test(file.name)){ const r = await readPdf(file); pages = r.pages; }
+  else pages = [await file.text()];
+  const claims=[];
+  pages.forEach(function(t,i){ claims.push.apply(claims, claimsOf(t, i+1)); });
+  return {pages:pages, claims:claims};
+}
+function conflictPanel(hits, existing, title){
+  return new Promise(function(resolve){
+    const m=document.createElement('div'); m.className='mdl';
+    m.innerHTML = '<div class="sheet">'
+      + '<h4 style="margin:0 0 6px;font-size:18px">ده بيتعارض مع الورق الموجود</h4>'
+      + '<div class="ts" style="line-height:1.9">الملف: '+esc(title)+'</div>'
+      + hits.map(function(h){ return '<div class="card">'
+          + '<div class="top"><span>'+esc(h.topic)+'</span><span class="chip warn">تعارض</span></div>'
+          + '<div class="row"><span class="lbl">الجديد</span><span style="font-weight:800">'+h.value+' '+h.unit+'</span></div>'
+          + '<div class="row"><span class="lbl">الموجود</span><span style="font-weight:800">'+existing[h.topic].value+' '+existing[h.topic].unit+'</span>'
+          + '<span class="chip page">'+esc(docLabel(existing[h.topic].doc))+' · صفحة '+existing[h.topic].page+'</span></div></div>'; }).join('')
+      + '<div class="row" style="margin-top:14px">'
+      + '<button class="btn primary" data-a="keep">سيب الاتنين</button>'
+      + '<button class="btn" data-a="replace">استبدل القديم</button>'
+      + '<button class="btn" data-a="cancel">إلغاء</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){ const a=b.dataset.a; m.remove(); resolve(a); }; });
+  });
+}
+const _handleFiles = handleFiles;
+handleFiles = async function(files){
+  const typed=(document.getElementById('docTitle').value||'').trim();
+  const notes=[]; let added=0;
+  for(const f of files){
+    const got = await readOneFile(f, notes);
+    if(!got) continue;
+    const title=typed || got.base;
+    const claims=[];
+    got.pages.forEach(function(t,i){ claims.push.apply(claims, claimsOf(t, i+1)); });
+    const existing = allClaims();
+    const hits = claims.filter(function(c){ return existing[c.topic] && existing[c.topic].value!==c.value; });
+    if(hits.length){
+      const ok = await conflictPanel(hits, existing, title);
+      if(ok==='cancel') continue;
+      if(ok==='replace'){
+        state.docs = state.docs.filter(function(d){ return d.title!==title; });
+        state.chunks = state.chunks.filter(function(c){ return c.title!==title; });
+        renderDocs(); refreshEmpty();
+      }
+    }
+    addDoc(title, got.pages); added++;
+  }
+  if(typed && added) document.getElementById('docTitle').value='';
+  buildIndex();
+  refreshEmpty();
+  reportFiles(added, notes);
+};
+
+const GROUPS = [
+  ['إجازات', ['الإجازة السنوية','الإجازة المرضية']],
+  ['ساعات العمل', ['ساعات العمل']],
+  ['تعيين واختبار', ['فترة الاختبار']],
+  ['إنهاء خدمة', ['مهلة الإخطار']],
+  ['أجور ومزايا', ['بدل السكن']],
+];
+document.getElementById('btnFaq').onclick = function(){
+  const p=document.getElementById('faqPanel');
+  if(p.style.display!=='none'){ p.style.display='none'; return; }
+  const by=allClaims();
+  let html='<h4>الأسئلة الشائعة</h4>';
+  GROUPS.forEach(function(g){
+    const items = g[1].map(function(t){ return by[t]; }).filter(Boolean);
+    if(!items.length) return;
+    html += '<div style="margin-top:10px"><b>'+g[0]+'</b>';
+    items.forEach(function(it){
+      html += '<div class="card"><div class="top"><span>كام '+esc(it.topic)+'؟</span>'
+        + '<span class="chip page">'+esc(it.doc)+' · صفحة '+it.page+'</span></div>'
+        + '<div class="ts" style="margin-top:6px;line-height:1.9">'+esc(it.text)+'</div>'
+        + '<div class="row"><button class="btn" data-ask="'+esc('كام '+it.topic+'؟')+'">اسأل</button></div></div>';
+    });
+    html += '</div>';
+  });
+  if(html.indexOf('class="card"')<0) html += '<div class="ts">لسه مفيش مستندات فيها أرقام.</div>';
+  p.innerHTML=html;
+  p.querySelectorAll('[data-ask]').forEach(function(b){ b.onclick=function(){ document.getElementById('q').value=b.dataset.ask; ask(); }; });
+  p.style.display='block';
+};
+
+document.getElementById('btnCalc').onclick = function(){
+  const p=document.getElementById('calcPanel');
+  if(p.style.display!=='none'){ p.style.display='none'; return; }
+  const leave=allClaims()['الإجازة السنوية'];
+  p.innerHTML = '<h4>حاسبة اللوائح</h4>'
+    + '<div class="ts">بتقرا عدد الأيام من اللائحة اللي رفعتها وبتحسب على أساسه.</div>'
+    + '<div class="row"><input type="text" id="calcHire" placeholder="تاريخ التعيين — 2023-04-01" dir="ltr" '
+    + 'style="padding:10px 12px;border:1px solid #EAEFF5;border-radius:10px;font:inherit;font-size:16px;max-width:230px">'
+    + '<button class="btn primary" id="calcGo">احسب</button></div>'
+    + '<div id="calcOut" class="ts" style="margin-top:10px"></div>';
+  p.style.display='block';
+  document.getElementById('calcGo').onclick = function(){
+    const out=document.getElementById('calcOut');
+    if(!leave){ out.innerHTML='<span style="color:#B42318">مفيش بند إجازة سنوية في المستندات — مش هخمّن.</span>'; return; }
+    const v=document.getElementById('calcHire').value.trim();
+    const d=new Date(v);
+    if(!v || isNaN(d.getTime())){ out.textContent='اكتب التاريخ بالشكل 2023-04-01'; return; }
+    const years=Math.max(0,(Date.now()-d.getTime())/(365.25*24*3600*1000));
+    const bal=Math.round(leave.value*years*100)/100;
+    out.innerHTML='<div style="font-size:16px;font-weight:800">'+leave.value+' يوم × '+years.toFixed(2)+' سنة = '+bal+' يوم</div>'
+      + '<div class="row"><span class="chip page">'+esc(leave.doc)+' · صفحة '+leave.page+'</span></div>'
+      + '<div class="ts" style="margin-top:6px;line-height:1.9">'+esc(leave.text)+'</div>';
+  };
+};
+
+document.getElementById('btnCmp').onclick = function(){
+  const p=document.getElementById('cmpPanel');
+  if(p.style.display!=='none'){ p.style.display='none'; return; }
+  let opts='';
+  state.docs.forEach(function(d,i){ opts += '<option value="'+i+'">'+esc(d.title)+'</option>'; });
+  p.innerHTML = '<h4>مقارنة نسختين</h4>'
+    + '<div class="row"><select id="cmpA" style="padding:10px;border-radius:10px;border:1px solid #EAEFF5;font:inherit;font-size:16px">'+opts+'</select>'
+    + '<select id="cmpB" style="padding:10px;border-radius:10px;border:1px solid #EAEFF5;font:inherit;font-size:16px">'+opts+'</select>'
+    + '<button class="btn primary" id="cmpGo">قارن</button></div><div id="cmpOut" style="margin-top:10px"></div>';
+  p.style.display='block';
+  document.getElementById('cmpGo').onclick = function(){
+    const a=state.docs[+document.getElementById('cmpA').value], b=state.docs[+document.getElementById('cmpB').value];
+    const ca=docClaims(a.title), cb=docClaims(b.title);
+    const topics = Object.keys(ca).concat(Object.keys(cb)).filter(function(v,i,arr){ return arr.indexOf(v)===i; });
+    const rows=[];
+    topics.forEach(function(t){
+      const x=ca[t], y=cb[t];
+      if(x&&y&&x.value===y.value) return;
+      if(x&&y) rows.push('<div class="card"><div class="top"><span>'+esc(t)+'</span><span class="chip warn">اتغير</span></div>'
+        + '<div class="row"><span class="lbl">قديم</span><span style="font-weight:800">'+x.value+' '+x.unit+'</span><span class="chip page">صفحة '+x.page+'</span></div>'
+        + '<div class="row"><span class="lbl">جديد</span><span style="font-weight:800">'+y.value+' '+y.unit+'</span><span class="chip page">صفحة '+y.page+'</span></div></div>');
+      else if(y) rows.push('<div class="card"><div class="top"><span>'+esc(t)+'</span><span class="chip ok">اتضاف</span></div>'
+        + '<div class="row"><span style="font-weight:800">'+y.value+' '+y.unit+'</span><span class="chip page">صفحة '+y.page+'</span></div></div>');
+      else rows.push('<div class="card"><div class="top"><span>'+esc(t)+'</span><span class="chip bad">اتشال</span></div>'
+        + '<div class="row"><span style="font-weight:800">'+x.value+' '+x.unit+'</span><span class="chip page">صفحة '+x.page+'</span></div></div>');
+    });
+    document.getElementById('cmpOut').innerHTML = rows.join('') || '<div class="ts">مفيش فروق في الأرقام بين النسختين.</div>';
+  };
+};
+
+let lastAnswer=null;
+function captureAnswer(box){
+  const qel=box.querySelector('.q'), bel=box.querySelector('.body');
+  lastAnswer = {q: qel?qel.textContent:'', body: bel?bel.textContent:'',
+    sources: [].slice.call(box.querySelectorAll('.schip')).map(function(s){ return s.textContent.trim(); })};
+}
+function openLetter(){
+  if(!lastAnswer){ say('fileMsg','اسأل سؤال الأول عشان تصدّر إجابة معتمدة.','warn'); return; }
+  const m=document.createElement('div'); m.className='mdl';
+  m.innerHTML='<div class="sheet"><h4 style="margin:0 0 6px;font-size:18px">تحويل الإجابة لخطاب رسمي</h4>'
+    + '<input id="ltName" placeholder="اسم الموظف"><input id="ltRole" placeholder="الوظيفة (اختياري)">'
+    + '<input id="ltSubject" placeholder="موضوع الخطاب" value="'+esc(lastAnswer.q)+'">'
+    + '<textarea id="ltText" rows="10"></textarea>'
+    + '<div class="row" style="margin-top:10px"><button class="btn primary" id="ltBuild">تحديث المعاينة</button>'
+    + '<button class="btn" id="ltPrint">تصدير PDF</button><button class="btn" id="ltClose">إغلاق</button></div></div>';
+  document.body.appendChild(m);
+  function build(){
+    const name=m.querySelector('#ltName').value.trim()||'الموظف';
+    const role=m.querySelector('#ltRole').value.trim();
+    const subj=m.querySelector('#ltSubject').value.trim();
+    const d=new Date();
+    const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    let t='السيد/ '+name+(role?' — '+role:'')+'\n';
+    t+='التاريخ: '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+'\n';
+    t+='الموضوع: '+subj+'\n\nتحية طيبة وبعد،\n\n'+lastAnswer.body+'\n\n';
+    if(lastAnswer.sources.length){
+      t+='استنادًا إلى:\n';
+      lastAnswer.sources.forEach(function(s,i){ t+='('+(i+1)+') '+s+'\n'; });
+      t+='\n';
+    }
+    t+='وتفضلوا بقبول فائق الاحترام.\nإدارة الموارد البشرية\nالتوقيع: ................';
+    m.querySelector('#ltText').value=t;
+  }
+  build();
+  m.querySelector('#ltBuild').onclick=build;
+  m.querySelector('#ltClose').onclick=function(){ m.remove(); };
+  m.querySelector('#ltPrint').onclick=function(){
+    const txt=m.querySelector('#ltText').value;
+    let pa=document.getElementById('printArea');
+    if(!pa){ pa=document.createElement('div'); pa.id='printArea'; document.body.appendChild(pa); }
+    pa.innerHTML='<h2>خطاب رسمي</h2><div class="meta">مساعد معرفة عربي</div><pre style="white-space:pre-wrap;font:inherit">'+esc(txt)+'</pre>';
+    window.print();
+  };
+}
+
+/* ===== مرجع قانون العمل المصري رقم 14 لسنة 2025 — نص الجريدة الرسمية ===== */
+const LAW_META = {title:'قانون العمل رقم 14 لسنة 2025',
+  source:'الجريدة الرسمية — العدد 18 (تابع) بتاريخ 3 مايو 2025 · يُعمل به من 1 سبتمبر 2025 · ألغى القانون 12 لسنة 2003'};
+const LAW_ARTICLES = {
+ 90:'تحدد فترة الاختبار فى عقد العمل لمدة لا تزيد على ثلاثة أشهر. ولا يجوز تعيين العامل تحت الاختبار أكثر من مرة واحدة لدى صاحب عمل واحد.',
+ 117:'لا يجوز تشغيل العامل تشغيلًا فعليًا أكثر من ثمانى ساعات فى اليوم، أو ثمان وأربعين ساعة فى الأسبوع، ولا تدخل فيها الفترات المخصصة لتناول الطعام والراحة.',
+ 118:'يجب أن تتخلل ساعات العمل فترة أو أكثر لتناول الطعام والراحة، ولا تقل فى مجموعها عن ساعة، وألا يعمل العامل أكثر من خمس ساعات متصلة.',
+ 119:'يجب تنظيم ساعات العمل وفترات الراحة بحيث لا تجاوز الفترة بين بداية ساعات العمل ونهايتها أكثر من عشر ساعات فى اليوم الواحد.',
+ 124:'يستحق العامل إجازة سنوية بأجر: خمسة عشر يومًا فى السنة الأولى، وواحد وعشرون يومًا اعتبارًا من السنة الثانية، وثلاثون يومًا لمن أمضى عشر سنوات كاملة أو تجاوزت سنه خمسين عامًا، وخمسة وأربعون يومًا للأشخاص ذوى الإعاقة والأقزام، وتزاد سبعة أيام للأعمال الخطرة أو المضرة بالصحة أو فى المناطق النائية.',
+ 125:'يحدد صاحب العمل مواعيد الإجازة السنوية، ويجب أن يحصل العامل على إجازة سنوية مدتها خمسة عشر يومًا منها ستة أيام متصلة على الأقل، ويلتزم صاحب العمل بتسوية رصيد الإجازات أو الأجر المقابل له كل ثلاث سنوات على الأكثر.',
+ 165:'إذا كان عقد العمل غير محدد المدة، جاز لأى من طرفيه إنهاؤه بشرط أن يخطر الطرف الآخر كتابة قبل الإنهاء بثلاثة أشهر.',
+ 139:'لا يجوز توقيع جزاء تأديبى على العامل بعد مضى ثلاثين يومًا من تاريخ الانتهاء من التحقيق فى المخالفة.',
+ 141:'لا يجوز توقيع جزاء على العامل إلا بعد إبلاغه كتابة بما نسب إليه وسماع أقواله وتحقيق دفاعه وإثبات ذلك فى محضر يودع فى ملفه، على أن يبدأ التحقيق خلال سبعة أيام على الأكثر من تاريخ اكتشاف المخالفة.',
+ 143:'لا يجوز لصاحب العمل أن يوقع جزاء الخصم على العامل عن المخالفة الواحدة بما يزيد على خمسة أيام من الأجر الأساسى، كما لا يجوز أن يقتطع وفاء للجزاءات أكثر من أجر خمسة أيام فى الشهر الواحد.',
+ 148:'يكون الاختصاص بتوقيع جزاء الفصل من العمل للمحكمة العمالية المختصة، ويكون توقيع باقى الجزاءات التأديبية لصاحب العمل أو من يفوضه، ويكون لمدير المنشأة توقيع الإنذار الكتابى والخصم من الأجر لمدة لا تجاوز ثلاثة أيام.',
+ 172:'يستحق العامل عن مدة عمله بعد سن الستين مكافأة بواقع أجر نصف شهر عن كل سنة من السنوات الخمس الأولى من الخدمة، وأجر شهر عن كل سنة من السنوات التالية لها.'
+};
+const LAW_RULES = {
+ 'الإجازة السنوية': {article:124, kind:'min', floor:15, standard:21, unit:'يوم',
+   tiers:'15 فى السنة الأولى · 21 من الثانية · 30 بعد 10 سنوات أو سن 50'},
+ 'فترة الاختبار': {article:90, kind:'max', max:3, unit:'شهر'},
+ 'ساعات العمل': {article:117, kind:'max', max:8, unit:'ساعة'},
+ 'مهلة الإخطار': {article:165, kind:'min', floor:90, standard:90, unit:'يوم'},
+ 'مكافأة نهاية الخدمة': {article:172, kind:'review', unit:''},
+ 'الخصم من الأجر': {article:143, kind:'max', max:5, unit:'يوم'},
+ 'الجزاءات': {article:148, kind:'review', unit:''},
+ 'التحقيق': {article:141, kind:'max', max:7, unit:'يوم'}
+};
+const LAW_DISCLAIMER = 'مقارنة آلية بنص المواد القانونية المنشورة — مش رأي قانوني، والمراجعة النهائية محتاجة محامٍ.';
+document.getElementById('btnLaw').onclick = function(){
+  const p=document.getElementById('lawPanel');
+  if(p.style.display!=='none'){ p.style.display='none'; return; }
+  let opts='';
+  state.docs.forEach(function(d,i){ opts += '<option value="'+i+'">'+esc(d.title)+'</option>'; });
+  if(!state.docs.length){ p.innerHTML='<h4>مقارنة بقانون العمل</h4><div class="ts">ارفع لائحة الأول.</div>'; p.style.display='block'; return; }
+  p.innerHTML = '<h4>مقارنة بقانون العمل</h4>'
+    + '<div class="ts" style="line-height:1.9">المرجع: '+LAW_META.title+' — '+LAW_META.source+'</div>'
+    + '<div class="row"><select id="lawDoc" style="padding:10px;border-radius:10px;border:1px solid #EAEFF5;font:inherit;font-size:16px">'+opts+'</select>'
+    + '<button class="btn primary" id="lawGo">قارن</button></div><div id="lawOut" style="margin-top:10px"></div>';
+  p.style.display='block';
+  document.getElementById('lawGo').onclick = function(){
+    const d=state.docs[+document.getElementById('lawDoc').value];
+    const cl=docClaims(d.title);
+    const out=[];
+    Object.keys(cl).forEach(function(topic){
+      const rule=LAW_RULES[topic], c=cl[topic];
+      if(!rule){
+        out.push('<div class="card"><div class="top"><span>'+esc(topic)+'</span><span class="chip">يحتاج مراجعة قانونية</span></div>'
+          + '<div class="row"><span class="lbl">اللائحة</span><span style="font-weight:800">'+c.value+' '+c.unit+'</span><span class="chip page">صفحة '+c.page+'</span></div>'
+          + '<div class="ts" style="margin-top:6px">مفيش مادة مربوطة بالبند ده في المرجع — يتعرض للمراجعة مش للحكم.</div></div>');
+        return;
+      }
+      let st='review', ar='يحتاج مراجعة قانونية', lawVal=null, note='';
+      if(rule.kind==='max'){
+        lawVal=rule.max;
+        if(c.value>rule.max){ st='bad'; ar='مخالف'; note='اللائحة '+c.value+' '+c.unit+' والحد الأقصى فى القانون '+rule.max+' '+rule.unit; }
+        else { st='ok'; ar='مطابق'; note='فى حدود الحد الأقصى ('+rule.max+' '+rule.unit+')'; }
+      } else if(rule.kind==='min'){
+        lawVal=rule.standard;
+        if(c.value<rule.floor){ st='bad'; ar='أقل من الحد القانوني'; note='اللائحة '+c.value+' '+c.unit+' والحد الأدنى فى القانون '+rule.floor+' '+rule.unit; }
+        else if(c.value<rule.standard){ st='warn'; ar='يحتاج مراجعة قانونية'; note='يستوفى الحد الأدنى ('+rule.floor+') لكن أقل من '+rule.standard+(rule.tiers?' — '+rule.tiers:''); }
+        else { st='ok'; ar='مطابق'; note='يستوفى '+rule.standard+' '+rule.unit+' أو أكتر'; }
+      } else {
+        note='المادة 172 بتربط المكافأة بمدة الخدمة (نصف شهر للخمس سنين الأولى وشهر بعدها) — محتاجة حساب سنين الخدمة، مش رقم واحد.';
+      }
+      out.push('<div class="card"><div class="top"><span>'+esc(topic)+'</span><span class="chip '+st+'">'+ar+'</span></div>'
+        + '<div class="row"><span class="lbl">اللائحة</span><span style="font-weight:800">'+c.value+' '+c.unit+'</span><span class="chip page">صفحة '+c.page+'</span></div>'
+        + (lawVal!==null?'<div class="row"><span class="lbl">القانون</span><span style="font-weight:800">'+lawVal+' '+rule.unit+'</span><span class="chip page">مادة '+rule.article+'</span></div>':'')
+        + '<div class="ts" style="margin-top:8px;line-height:1.8">'+esc(note)+'</div>'
+        + '<div class="card" style="background:#F8FAFC"><div style="line-height:1.9">«'+esc(LAW_ARTICLES[rule.article]||'')+'»</div>'
+        + '<div class="row"><span class="chip page">مادة '+rule.article+' — نص الجريدة الرسمية</span></div></div></div>');
+    });
+    out.push('<div class="ts" style="margin-top:10px;line-height:1.8">'+LAW_DISCLAIMER+'</div>');
+    document.getElementById('lawOut').innerHTML = out.join('') || '<div class="ts">مفيش بنود بأرقام في المستند ده.</div>';
+  };
+};
+
+document.getElementById('btnExport').onclick=exportCorpus;
+document.getElementById('btnImport').onclick=function(){ document.getElementById('importFile').click(); };
+document.getElementById('importFile').addEventListener('change', function(e){
+  const f=e.target.files[0]; if(f) importCorpus(f); e.target.value='';
+});
+function _stamp(){ const el=document.getElementById('build'); if(el) el.textContent=BUILD; }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_stamp); else _stamp();
+window.addEventListener('load',_stamp);
+setInterval(function(){
+  document.querySelectorAll('#thread .ans').forEach(function(box){
+    if(box.dataset.letterHooked) return;
+    box.dataset.letterHooked='1';
+    captureAnswer(box);
+    const row=box.querySelector('.srcline')||box;
+    const b=document.createElement('button'); b.className='btn'; b.textContent='خطاب';
+    b.style.marginTop='8px'; b.onclick=function(){ captureAnswer(box); openLetter(); }; row.appendChild(b);
+  });
+}, 700);
+</script>
+
+<footer style="text-align:center;padding:18px 12px 26px;color:#8a94a6;font-size:12px">
+  <span id="build" style="font-weight:600"></span>
+</footer>
 </body></html>
