@@ -217,7 +217,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const BUILD='build 0.11.29 · 2026-12-28 22:05';
+const BUILD='build 0.11.30 · 2026-12-28 22:30';
 const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -609,8 +609,12 @@ async function ask(){
     /* المثال اللي جنب المثال: السؤال بيسأل عن مثال أو طريقة معينة، والبحث بيرجع مثال
        تاني لأن الكلمات العامة هي اللي اتطابقت. الإجابة مسموحة بس لو المصدر فيه أندر
        كلمة في السؤال؛ غير كده بنقول مش لاقيينه بدل ما نجاوب من المثال الأقرب. */
+    /* قاعدة المرساة مطفّية: ما مسكتش q10، وكسرت أسئلة عربية سليمة (المادة اللي فيها
+       «إضافي» اتقال عنها مش لاقيها لأن المقارنة على الجذر مش على النص). */
+    const ANCHOR_RULE=false;
     let anchor='', anchorMiss='';
     try{
+      if(ANCHOR_RULE){
       const qt3=tokens(qq);
       const scored=qt3.map(function(t){ const df=state.df[t]||0; return {t:t, df:df, idf:Math.log(1+(state.N-df+0.5)/(df+0.5))}; })
         .filter(function(x){ return x.df>0 && x.df<=Math.max(3, state.N*0.2); })
@@ -622,6 +626,7 @@ async function ask(){
         const okAny=cand.some(function(c){ return hits.some(function(h){ return has(h,c.t); }); });
         if(!okAny){ anchorMiss=cand[0].t; }
         else { anchor=cand.filter(function(c){ return hits.some(function(h){ return has(h,c.t); }); })[0].t; }
+      }
       }
     }catch(e){}
     if(anchorMiss){
