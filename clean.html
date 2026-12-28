@@ -217,7 +217,7 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const BUILD='build 0.11.18 · 2026-12-28 11:20';
+const BUILD='build 0.11.29 · 2026-12-28 22:05';
 const state = {provider:'gemini', docs:[], chunks:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -229,9 +229,13 @@ function norm(t){
   t = t.replace(/[^\p{L}\p{N}\s]/gu,' ');
   return t.replace(/\s+/g,' ').trim().toLowerCase();
 }
-const STOP = new Set(('من في على عن الي إلى ما ماذا متى كيف كم هو هي هم ان أن إن لا لم لن قد كان كانت هذا هذه ذلك تلك مع او أو ثم كل بعض غير بين عند لدي لدى').split(' '));
+const STOP = new Set(('من في على عن الي إلى ما ماذا متى كيف كم هو هي هم ان أن إن لا لم لن قد كان كانت هذا هذه ذلك تلك مع او أو ثم كل بعض غير بين عند لدي لدى '
+  /* كلمات إنجليزية وظيفية: من غيرها سؤال إنجليزي بيتشتت على كلمات زي what/is/the،
+     والصفحة الصح (زي صفحة Textbooks) بتغرق تحت صفحة عنوانها فيه نفس الكلمات. */
+  + 'a an the and or of to in on at by for with from as is are was were be been being it its this that these those what which who whom whose when where why how do does did done not no if then than so such can could should would may might must have has had will shall about into over under between during more most less least other another any some all each both few many much very also just only own same too s t don now').split(' '));
 function stem(w){
   if (w.length <= 3) return w;
+  if (/^[a-z]+$/.test(w)) return w.replace(/(ies|es|s)$/, '');   /* إنجليزي: جمع بسيط */
   w = w.replace(/^(وال|بال|كال|فال|ال)/,'');
   w = w.replace(/^(و|ب|ك|ل|ف)(?=[\u0621-\u064A]{3,})/,'');
   w = w.replace(/(ات|ون|ين|ان|ها|هم|هن|كم|نا|ية|يه)$/,'');
@@ -305,7 +309,54 @@ function bm25(q, limit){
   return pool.slice(0,limit);
 }
 
+/* أقسام الملف بعناوينها: المحاضرة/الجزء/الفصل. دي اللي بنسأل الموديل عليها،
+   مش إحصاء كلمات. */
+/* توجيه السؤال لقسم بعنوانه — مطفّي افتراضيًا.
+   السبب مقاس: في ملف محاضرات بحوث العمليات ٣ محاضرات باسم «Formulation of Linear
+   Programming Problems» ومحاضرتين باسم «Integer programming»، فالراوتر صح في ٨ من
+   ٢٠ سؤال وغلط في ٩، ودا بسبب الملف مش الراوتر. يتشغّل ويتقاس على مستند عناوينه
+   متمايزة (لائحة موارد بشرية مثلًا). */
+const ROUTE_SECTIONS = false;
+function docSections(){
+  const re=/^\s*(lecture|part|chapter|unit|section|module)\s*[\dIVXivx]+/i;
+  const out=[];
+  try{
+    Object.keys(state.pageText||{}).forEach(function(t){
+      const pgs=state.pageText[t]||[];
+      pgs.forEach(function(txt, pi){
+        const s2=(txt||'').replace(/\s+/g,' ').trim();
+        if(!s2 || !re.test(s2)) return;
+        out.push({title:s2.slice(0,90), page:pi+1, doc:t});
+      });
+    });
+  }catch(e){}
+  out.forEach(function(sec, k){ sec.endPage = (k+1<out.length? out[k+1].page-1 : 1e9); });
+  return out;
+}
+async function routeSection(q, secs){
+  /* الموديل يختار رقم قسم من القائمة أو يقول مش واضح. ممنوع يخترع عنوان. */
+  if(!secs.length) return {pick:null, why:'no-sections'};
+  const list=secs.map(function(sec, k){ return (k+1)+'. '+sec.title; }).join('\n');
+  const sys='أنت بتختار القسم اللي فيه إجابة السؤال من قائمة أقسام ملف. رجّع رقم القسم بس، رقم واحد من القائمة. لو مش واضح أو محتاج أكتر من قسم اكتب: unclear. ممنوع تكتب أي كلام تاني وممنوع تخترع عنوان.';
+  const usr='الأقسام:\n'+list+'\n\nالسؤال: '+q;
+  let raw='';
+  try{ raw=await callProvider(sys, usr); }catch(e){ return {pick:null, why:'call-failed'}; }
+  const m=(raw||'').match(/\d{1,3}/);
+  if(!m) return {pick:null, why:'unclear'};
+  const n=parseInt(m[0],10);
+  if(!(n>=1 && n<=secs.length)) return {pick:null, why:'out-of-list'};
+  return {pick:n-1, why:'', raw:(raw||'').slice(0,40)};
+}
 function addDoc(title, pages){
+  /* نص كل صفحة زي ما هو: القطع بيقسم الصفحة عند ٢٠٠٠ حرف، والاقتباس اللي بيعدي
+     الحد ده كان بيتشال كأنه مش موجود. التحقق بيتأكد إن الاقتباس موجود في الصفحة
+     المستشهد بيها، مش في القطعة بالظبط. */
+  try{
+    state.pageText = state.pageText || {};
+    state.pageText[title] = pages.map(function(p){ return p || ''; });
+    state.blankPages = state.blankPages || {};
+    state.blankPages[title] = pages.map(function(p, i){ return ((p||'').trim().length < 40) ? i+1 : 0; }).filter(function(x){ return x; });
+  }catch(e){}
   pages.forEach((text, i)=>{
     let clean=(text||'').normalize('NFKC').replace(/\u0640/g,'').replace(/\s+/g,' ').trim();
     /* PDFs بتطلع ليجاتشر لام-ألف مقلوب: «األجر» بدل «الأجر» — نصلحه قبل الفهرسة */
@@ -476,7 +527,47 @@ async function ask(){
   thread.prepend(box);
   bringIntoView(box);
   try{
-    let hits=bm25(q,5);
+    /* سؤال عربي على ملف إنجليزي: مفيش كلمة مشتركة، فالبحث بيرجع صفر. بنترجم السؤال
+       مرة واحدة بس لما تكون لغة السؤال مختلفة عن لغة الملف. */
+    let qq=q, translated='';
+    try{
+      const arQ=/[\u0600-\u06FF]/.test(q);
+      const sample=state.chunks.slice(0,40).map(function(c){ return c.text||''; }).join(' ');
+      const arDoc=(sample.match(/[\u0600-\u06FF]/g)||[]).length, enDoc=(sample.match(/[A-Za-z]/g)||[]).length;
+      if(arQ && enDoc>arDoc*3){
+        const tr=await callProvider('ترجم السؤال ده للإنجليزية. رجّع الترجمة بس، بدون شرح وبدون علامات اقتباس.', q);
+        if(tr && /[A-Za-z]{3}/.test(tr)){ qq=tr.replace(/^["'«]+|["'»]+$/g,'').trim().slice(0,300); translated=qq; }
+      }
+    }catch(e){}
+    let hits=null, routeWhy='', routedTitle='';
+    try{
+      const secs=ROUTE_SECTIONS? docSections() : [];
+      if(secs.length>=2){
+        const r=await routeSection(qq, secs);
+        if(r.pick!==null){
+          const sec=secs[r.pick];
+          /* عناوين مكررة: الملف فيه أكتر من قسم بنفس الاسم (محاضرتين بنفس العنوان)،
+             فالاختيار مش ممكن يتحدد من العنوان — بنسأل بدل ما نخمّن. */
+          const same=secs.filter(function(x){ return x.title===sec.title; });
+          const scoped=bm25(qq,5,state.chunks.filter(function(c){ return c.page>=sec.page && c.page<=sec.endPage; }));
+          const globalTop=bm25(qq,1);
+          const scopedTop=scoped.length?scoped[0].final:0;
+          const globalScore=globalTop.length?globalTop[0].final:0;
+          if(same.length>1){
+            routeWhy='ambiguous-title:'+same.map(function(x){ return 'صفحة '+x.page+'–'+Math.min(x.endPage,343); }).join(' أو ');
+          } else if(!scoped.length || (globalScore>0 && scopedTop < 0.6*globalScore)){
+            /* القسم اللي اختاره الراوتر مش فيه حاجة قوية: منحصرش عليه */
+            routeWhy='weak-scope';
+          } else {
+            routedTitle=sec.title;
+            hits=scoped;
+          }
+        } else {
+          routeWhy=r.why||'unclear';
+        }
+      }
+    }catch(e){}
+    if(!hits) hits=bm25(qq,5);
     /* المقطع اللي بعده على نفس الصفحة: كتير من المواد بتقعد جنب بعضها (المادة ٣٢
        والراية الطبية بعدها)، فالسؤال اللي بيوصف العنوان مش بيوصف كلمات المادة.
        بنزود جيران أفضل النتايج عشان المادة الصح تبقى في السياق، ومحدش يقدر
@@ -490,7 +581,72 @@ async function ask(){
       });
       if(nb.length) hits=hits.concat(nb.slice(0,3));
     }catch(e){}
-    if(!hits.length){ box.querySelector('.body').textContent='مفيش مستندات مطابقة لسؤالك.'; btn.disabled=false; return; }
+    /* سؤال قصير أو عنوان: BM25 بيفوّت الصفحات اللي فيها الكلمة مرة واحدة (زي صفحة
+       «Textbooks»)، فبندوّر بالكلمة نفسها ونضيف اللي بعد العنوان من نفس الملف. */
+    try{
+      const qt2=tokens(q);
+      if(qt2.length){
+        const extra=[];
+        state.chunks.forEach(function(ch){
+          if(hits.some(function(h){ return h.ch===ch; })) return;
+          const low=(ch.text||'').toLowerCase();
+          const n=qt2.filter(function(w){ return w.length>=4 && low.indexOf(w)>=0; }).length;
+          if(n) extra.push({ch:ch, score:0.02*n, final:0.02*n});
+        });
+        extra.sort(function(a,b){ return b.score-a.score; });
+        if(extra.length) hits=hits.concat(extra.slice(0,3));
+      }
+      if(hits.length){
+        /* الشرح بيبني على اللي بعده: صفحة العنوان أو الصياغة بتبقى لوحدها،
+           والخطوات أو الحل في الصفحتين اللي بعدها. */
+        const ix=state.chunks.indexOf(hits[0].ch);
+        for(let k=1;k<=2;k++){
+          const nx=state.chunks[ix+k];
+          if(nx && nx.title===hits[0].ch.title && !hits.some(function(h){ return h.ch===nx; })) hits.push({ch:nx, score:0.01, final:0.01});
+        }
+      }
+    }catch(e){}
+    /* المثال اللي جنب المثال: السؤال بيسأل عن مثال أو طريقة معينة، والبحث بيرجع مثال
+       تاني لأن الكلمات العامة هي اللي اتطابقت. الإجابة مسموحة بس لو المصدر فيه أندر
+       كلمة في السؤال؛ غير كده بنقول مش لاقيينه بدل ما نجاوب من المثال الأقرب. */
+    let anchor='', anchorMiss='';
+    try{
+      const qt3=tokens(qq);
+      const scored=qt3.map(function(t){ const df=state.df[t]||0; return {t:t, df:df, idf:Math.log(1+(state.N-df+0.5)/(df+0.5))}; })
+        .filter(function(x){ return x.df>0 && x.df<=Math.max(3, state.N*0.2); })
+        .sort(function(a,b){ return b.idf-a.idf; });
+      if(scored.length && hits.length){
+        const cand=scored.slice(0,3);
+        const pageOf=function(h){ try{ return ((state.pageText&&state.pageText[h.ch.title]||[])[h.ch.page-1]||'') + ' ' + (h.ch.text||''); }catch(e){ return h.ch.text||''; } };
+        const has=function(h, t){ return pageOf(h).toLowerCase().indexOf(t)>=0; };
+        const okAny=cand.some(function(c){ return hits.some(function(h){ return has(h,c.t); }); });
+        if(!okAny){ anchorMiss=cand[0].t; }
+        else { anchor=cand.filter(function(c){ return hits.some(function(h){ return has(h,c.t); }); })[0].t; }
+      }
+    }catch(e){}
+    if(anchorMiss){
+      state.busy=false; btn.textContent='اسأل'; syncSend();
+      box.innerHTML=`<div class="q">${esc(q)}</div><div class="body">مش لاقي في الملف حاجة عن «${esc(anchorMiss)}». اللي لقيته صفحات قريبة من الموضوع بس مش هي اللي فيها الإجابة، فمش هجاوب من غيرها.</div>`;
+      try{ window.LAST={mode:'anchor-miss', err:'', answer:''}; }catch(e){}
+      return;
+    }
+    if(routeWhy && hits.length){
+      /* الراوتر مقالش قسم واضح: منقدّمش إجابة كأنها مؤكدة */
+      const weak=routeWhy!=='unclear';
+      if(routeWhy.indexOf('ambiguous-title:')===0){
+        state.busy=false; btn.textContent='اسأل'; syncSend();
+        box.innerHTML=`<div class="q">${esc(q)}</div><div class="body">الملف فيه أكتر من قسم بنفس العنوان (${esc(routeWhy.slice(16))})، فمش هخمّن أنهي واحد تقصده. قول لي الصفحة أو القسم.</div>`;
+        try{ window.LAST={mode:'route-ambiguous', err:'', answer:''}; }catch(e){}
+        return;
+      }
+      if(routeWhy==='unclear'){
+        state.busy=false; btn.textContent='اسأل'; syncSend();
+        box.innerHTML=`<div class="q">${esc(q)}</div><div class="body">السؤال ده مش واضح بالنسبة لأقسام الملف، فمش هخمّن. حدّد القسم أو الصفحة اللي تقصدها وأنا أجاوب من هناك.</div>`;
+        try{ window.LAST={mode:'route-unclear', err:'', answer:''}; }catch(e){}
+        return;
+      }
+    }
+    if(!hits.length){ box.querySelector('.body').textContent='مفيش مستندات مطابقة لسؤالك.'; state.busy=false; btn.textContent='اسأل'; syncSend(); return; }
     const cited=hits.map(h=>h.ch);
     const ctx=hits.map((h,i)=>`[${i+1}] الملف: ${h.ch.title} — صفحة ${h.ch.page}\n${h.ch.text}`).join('\n\n');
     let answer=null, mode='extractive', err='';
@@ -508,8 +664,10 @@ async function ask(){
           const idx=n?parseInt(n,10)-1:0;
           const target=hits[idx]?hits[idx].ch.text:'';
           if(m){
+            const pageOf=function(h){ try{ return (state.pageText&&state.pageText[h.ch.title]||[])[h.ch.page-1] || ''; }catch(e){ return ''; } };
             let ok = target && coverage(m[1], target)>=0.8;
-            if(!ok){ for(let hi=0; hi<hits.length; hi++){ if(coverage(m[1], hits[hi].ch.text)>=0.8){ ok=true; break; } } }
+            if(!ok && hits[idx]) ok = coverage(m[1], pageOf(hits[idx]))>=0.8;
+            if(!ok){ for(let hi=0; hi<hits.length; hi++){ if(coverage(m[1], hits[hi].ch.text)>=0.8 || coverage(m[1], pageOf(hits[hi]))>=0.8){ ok=true; break; } } }
             if(ok) kept.push(s);
             return;
           }
@@ -602,6 +760,29 @@ async function ask(){
     html+=`<div class="conf ${conf.label}">${esc(conf.text)}</div>`;
     try{ const pm=(PROVIDERS.find(x=>x.id===state.provider)||{}).model; if(window.MODEL_USED&&pm&&window.MODEL_USED!==pm) html+=`<div class="srcline"><span class="schip">الموديل الأساسي كان مشغول، الإجابة دي على موديل احتياطي (${esc(window.MODEL_USED)})</span></div>`; }catch(e){}
     if(err) html+=`<div class="err">${esc(err)}</div>`;
+    try{
+      const top=(hits[0]&&hits[0].final)||0;
+      const weak = top < 2.0;
+      if(weak || translated){
+        const why = translated ? 'السؤال كان بالعربي والملف بالإنجليزي، فاتترجم قبل البحث: «'+esc(translated)+'».' : 'الدليل اللي لقيته ضعيف.';
+        html+=`<div class="banner"><b>مش متأكد من الإجابة دي.</b> ${why} راجع الصفحة قبل ما تعتمد عليها.</div>`;
+      }
+    }catch(e){}
+    try{
+      /* صفحات صور: النص بتاعها مش مقروء، فلازم تتقال بدل ما الإجابة تبان كاملة */
+      const allBlank=Object.keys(state.blankPages||{}).reduce(function(a,k){ return a.concat(state.blankPages[k]); }, []);
+      if(allBlank.length){
+        const sample=allBlank.slice(0,6).join('، ');
+        /* لو الصفحات المستشهد بيها جنب صفحة صورة، الإجابة ممكن تكون ناقصة من غير ما
+           تبان: التحذير لازم يبقى جنب الإجابة نفسها. */
+        const near=allBlank.filter(function(bp){ return cited.some(function(c){ return Math.abs(c.page-bp)<=3; }); });
+        if(near.length){
+          html+=`<div class="banner">تحذير: صفحة ${esc(near.slice(0,4).join('، '))} في الملف صورة مش مقروءة، وهي جنب الصفحات اللي الإجابة دي جاية منها — راجعها بنفسك قبل ما تعتمد على الإجابة.</div>`;
+        } else {
+          html+=`<div class="banner">فيه ${allBlank.length} صفحة في الملف صور بس ومفيش فيها نص مقروء (زي صفحة ${esc(sample)}) — أي حاجة مكتوبة في الصور دي مش داخلة في الإجابة.</div>`;
+        }
+      }
+    }catch(e){}
     box.innerHTML=html;
     bringIntoView(box);
   }catch(e){ box.innerHTML=`<div class="q">${esc(q)}</div><div class="err">حصل خطأ: ${esc(e.message)}</div>`; bringIntoView(box); }
