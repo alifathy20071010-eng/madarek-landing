@@ -217,8 +217,8 @@ const PROVIDERS = [
   {id:'ollama', label:'Ollama محلي', base:'http://localhost:11434/v1', model:'qwen2.5:7b', kind:'openai'},
   {id:'custom', label:'Base URL مخصص', base:'', model:'', kind:'openai'}
 ];
-const BUILD='build 0.11.30 · 2026-12-28 22:30';
-const state = {provider:'gemini', docs:[], chunks:[], busy:false};
+const BUILD='build 0.11.32 · 2026-12-29 12:45';
+const state = {provider:'gemini', docs:[], chunks:[], figs:[], busy:false};
 
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const AR_MAP = {'\u0623':'\u0627','\u0625':'\u0627','\u0622':'\u0627','\u0671':'\u0627','\u0649':'\u064A','\u0626':'\u064A','\u0624':'\u0648','\u0629':'\u0647'};
@@ -408,7 +408,7 @@ function classify(e){
   if(/abort/i.test(m)) return {kind:'timeout', text:keyName()+' اتأخر أكتر من 45 ثانية. جرّب سؤال أقصر.'};
   return {kind:'other', text:'النداء فشل: '+m.slice(0,160)};
 }
-async function callProvider(system, user){
+async function callProvider(system, user, img){
   const p = PROVIDERS.find(x=>x.id===state.provider); const key=getKey();
   if(!key) return null;
   const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),45000);
@@ -421,7 +421,7 @@ async function callProvider(system, user){
       try{
         const r = await fetch(`${p.base}/models/${mdl}:generateContent?key=${encodeURIComponent(key)}`,{
           method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
+          body: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}].concat(img?[{inlineData:{mimeType:img.mime,data:img.data}}]:[])}],
             generationConfig:{temperature:0, maxOutputTokens:900}}), signal:ctl2.signal});
         clearTimeout(t2);
         if(!r.ok){
@@ -445,7 +445,7 @@ async function callProvider(system, user){
   if(p.kind==='claude'){
     const r = await fetch(`${p.base}/messages`,{method:'POST',
       headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body: JSON.stringify({model:p.model, max_tokens:900, system, messages:[{role:'user',content:user}]}), signal:ctl.signal});
+      body: JSON.stringify({model:p.model, max_tokens:900, system, messages:[{role:'user',content:img?[{type:'text',text:user},{type:'image',source:{type:'base64',media_type:img.mime,data:img.data}}]:user}]}), signal:ctl.signal});
     clearTimeout(t);
     if(!r.ok) throw new Error('Claude: '+r.status+' '+(await r.text()).slice(0,160));
     const d = await r.json(); return (d.content||[]).map(c=>c.text||'').join('');
@@ -454,7 +454,7 @@ async function callProvider(system, user){
   const r = await fetch(`${base}/chat/completions`,{method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
     body: JSON.stringify({model:p.model, temperature:0, max_tokens:900,
-      messages:[{role:'system',content:system},{role:'user',content:user}]}), signal:ctl.signal});
+      messages:[{role:'system',content:system},{role:'user',content:img?[{type:'text',text:user},{type:'image_url',image_url:{url:'data:'+img.mime+';base64,'+img.data}}]:user}]}), signal:ctl.signal});
   clearTimeout(t);
   if(!r.ok) throw new Error(p.label+': '+r.status+' '+(await r.text()).slice(0,160));
   const d = await r.json();
@@ -652,8 +652,25 @@ async function ask(){
       }
     }
     if(!hits.length){ box.querySelector('.body').textContent='مفيش مستندات مطابقة لسؤالك.'; state.busy=false; btn.textContent='اسأل'; syncSend(); return; }
+    /* الرسوم: الصفحة اللي فيها رسم بتترسم وتتقاس بالبكسل، والقيمة اللي مش مقاسة بتتعلّم */
+    let chartHtml='', chartCtx='';
+    try{
+      if(state.figs && state.figs.length){
+        const qt=tokens(q);
+        const want=/رسم|شارت|رسمة|شكل بياني|chart|graph/i.test(q);
+        const cand=state.figs.map(function(f){ return {f:f, s:tokens(f.text||'').filter(function(t){ return qt.indexOf(t)>=0; }).length}; })
+          .filter(function(x){ return x.s>0 || want; }).sort(function(a,b){ return b.s-a.s; }).slice(0,2);
+        for(const c of cand){
+          const r=await readChart(c.f);
+          chartHtml+=chartTable(r);
+          if(r.values.length) chartCtx+='\n[رسم '+r.page+'] '+r.values.map(function(v,i){
+            return ((r.labels&&r.labels[i])||('قيمة '+(i+1)))+' = '+v.v+(v.src==='measured'?' (مقاسة من الصورة)':' (قراءة موديل تحتاج مراجعة)');
+          }).join('، ')+'\n';
+        }
+      }
+    }catch(e){}
     const cited=hits.map(h=>h.ch);
-    const ctx=hits.map((h,i)=>`[${i+1}] الملف: ${h.ch.title} — صفحة ${h.ch.page}\n${h.ch.text}`).join('\n\n');
+    const ctx=hits.map((h,i)=>`[${i+1}] الملف: ${h.ch.title} — صفحة ${h.ch.page}\n${h.ch.text}`).join('\n\n')+(chartCtx?('\n\nقيم مقاسة من رسوم بيانية (مش من النص):'+chartCtx):'');
     let answer=null, mode='extractive', err='';
     try{
       const raw=await callProvider(SYSTEM, `المقاطع:\n${ctx}\n\nالسؤال: ${q}`);
@@ -761,6 +778,7 @@ async function ask(){
     if(mode==='extractive') html+=`<div class="banner">${getKey()?'وضع المقتطفات — النداء للمزوّد ما نجحش، فالمقاطع هي الإجابة بأرقام صفحاتها.':'وضع المقتطفات — مفيش مفتاح مزوّد، فالمقاطع هي الإجابة بأرقام صفحاتها.'}</div>`;
     html+=`<div class="body">${answer.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="cite">${n}</span>`)}</div>`;
     if(mode==='negative') html+=`<div class="banner">دي إجابة عن المستند نفسه، مش اقتباس منه — راجع المادة في المصادر تحت.</div>`;
+    html+=chartHtml;
     html+=`<div class="srcline">`+hits.map((h,i)=>`<span class="schip">[${i+1}] ${esc(h.ch.title)} · صفحة ${h.ch.page}</span>`).join('')+`</div>`;
     html+=`<div class="conf ${conf.label}">${esc(conf.text)}</div>`;
     try{ const pm=(PROVIDERS.find(x=>x.id===state.provider)||{}).model; if(window.MODEL_USED&&pm&&window.MODEL_USED!==pm) html+=`<div class="srcline"><span class="schip">الموديل الأساسي كان مشغول، الإجابة دي على موديل احتياطي (${esc(window.MODEL_USED)})</span></div>`; }catch(e){}
@@ -795,6 +813,141 @@ async function ask(){
   try{ window.LAST={mode:(typeof mode!=='undefined'?mode:''), err:(typeof err!=='undefined'?err:'')||'', answer:(answer||'').slice(0,120)}; }catch(e){}
   state.busy=false; btn.textContent='اسأل'; syncSend();
 }
+
+/* ===== قراءة الرسوم البيانية: الصفحة بتترسم صورة، الموديل بيدي المحور، والبكسل بيقيس ===== */
+const CHART_PROMPT='انت بتقرا رسم بياني في صفحة PDF. رجّع JSON بس بدون أي كلام تاني بالشكل:\n'
+ +'{"chart_type":"bar|stacked|line|pie|dual|log|other","y_ticks":[أرقام المحور الرأسي من تحت لفوق],"labels":[أسماء الفئات من الشمال لليمين],"series":[{"name":"اسم السلسلة","values":[أرقام]}]}\n'
+ +'قواعد: اكتب قيم المحور زي ما هي مطبوعة بالظبط. لو المحور لوغاريتمي خلي chart_type = "log". لو مش شايف قيم المحور سيبه []. متخمنش قيمة مش مقروءة. لو الصفحة مش فيها رسم بياني خلي chart_type = "other".';
+function _loadPng(url){
+  return new Promise(function(res,rej){
+    const im=new Image();
+    im.onload=function(){ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
+      const g=c.getContext('2d'); g.drawImage(im,0,0); res(g.getImageData(0,0,c.width,c.height)); };
+    im.onerror=function(){ rej(new Error('png')); };
+    im.src=url;
+  });
+}
+function _median(a){ const b=a.slice().sort(function(x,y){return x-y;}); const n=b.length; if(!n) return 0; return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2; }
+function _fit(pairs){ /* least squares y->v */
+  let n=pairs.length, sx=0, sy=0, sxx=0, sxy=0;
+  pairs.forEach(function(p){ sx+=p[0]; sy+=p[1]; sxx+=p[0]*p[0]; sxy+=p[0]*p[1]; });
+  const d=n*sxx-sx*sx; if(!d) return {a:0,b:0};
+  const a=(n*sxy-sx*sy)/d; return {a:a, b:(sy-a*sx)/n};
+}
+async function geomBar(url, ticks){
+  /* يقيس ارتفاع كل عمود بالبكسل ويقرا القيمة من محور الموديل. بيرجع {values:null, why} لو مش واثق. */
+  ticks=(ticks||[]).map(Number).filter(function(t){return isFinite(t);});
+  if(ticks.length<2) return {values:null, why:'no-ticks'};
+  let d;
+  try{ d=await _loadPng(url); }catch(e){ return {values:null, why:'no-image'}; }
+  const W=d.width, H=d.height, px=d.data;
+  const mask=new Uint8Array(W*H);
+  for(let i=0,p=0;i<px.length;i+=4,p++){
+    const r=px[i], g=px[i+1], b=px[i+2];
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    if(mx-mn>40 && mx>80) mask[p]=1;
+  }
+  const colAny=new Uint8Array(W);
+  for(let x=0;x<W;x++){ for(let y=0;y<H;y++){ if(mask[y*W+x]){ colAny[x]=1; break; } } }
+  const groups=[]; let cur=null;
+  for(let x=0;x<W;x++){
+    if(colAny[x]){ if(!cur){ cur=[x,x]; groups.push(cur); } else if(x-cur[1]<=3){ cur[1]=x; } else { cur=[x,x]; groups.push(cur); } }
+  }
+  const bars=[];
+  groups.forEach(function(g){
+    let top=-1, bot=-1;
+    for(let y=0;y<H;y++){ let any=0; for(let x=g[0];x<=g[1];x++){ if(mask[y*W+x]){ any=1; break; } } if(any){ if(top<0) top=y; bot=y; } }
+    if(top>=0 && bot-top>=5) bars.push({x:(g[0]+g[1])/2, top:top, bottom:bot});
+  });
+  if(!bars.length) return {values:null, why:'no-bars'};
+  bars.sort(function(a,b){return a.x-b.x;});
+  const x0=Math.floor(0.08*W), x1=Math.floor(0.96*W);
+  const free=[]; for(let x=x0;x<x1;x++){ if(!colAny[x]) free.push(x); }
+  if(free.length<20) return {values:null, why:'no-free-columns'};
+  const frac=new Float32Array(H);
+  for(let y=0;y<H;y++){ let c=0;
+    for(let k=0;k<free.length;k++){ const i=(y*W+free[k])*4; const r=px[i], g=px[i+1], b=px[i+2];
+      const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+      if(mx-mn<14 && r>140 && r<242) c++; }
+    frac[y]=c/free.length;
+  }
+  let rows=[], i=0;
+  while(i<H){ if(frac[i]>0.55){ let j=i; while(j+1<H && frac[j+1]>0.55) j++; rows.push(Math.floor((i+j)/2)); i=j+1; } else i++; }
+  const merged=[];
+  rows.forEach(function(r){ if(merged.length && r-merged[merged.length-1]<=12) merged[merged.length-1]=Math.floor((merged[merged.length-1]+r)/2); else merged.push(r); });
+  if(merged.length<2) return {values:null, why:'no-grid'};
+  const ts=ticks.slice().sort(function(a,b){return a-b;});
+  const bot=_median(bars.map(function(b){return b.bottom;}));
+  let best=null, bestErr=null;
+  if(merged.length>=ts.length){
+    for(let s=0;s<=merged.length-ts.length;s++){
+      const cand=merged.slice(s,s+ts.length);
+      const pairs=cand.map(function(yy,k){ return [yy, ts[ts.length-1-k]]; });
+      const f=_fit(pairs); const err=Math.abs(f.a*bot+f.b-ts[0]);
+      if(bestErr===null || err<bestErr){ best=f; bestErr=err; }
+    }
+  }
+  if(!best) return {values:null, why:'no-pairing'};
+  const span=(Math.max.apply(null,ts)-Math.min.apply(null,ts))||1;
+  if(bestErr>0.08*span) return {values:null, why:'baseline-off'};
+  const vals=bars.map(function(b){ return best.a*b.top+best.b; });
+  const lo=Math.min.apply(null,ts), hi=Math.max.apply(null,ts);
+  if(vals.some(function(v){ return v<lo-0.25*span || v>hi+0.25*span; })) return {values:null, why:'out-of-range'};
+  return {values:vals.map(function(v){ return Math.round(v*10)/10; }), why:null, nbars:bars.length, ngrid:merged.length};
+}
+function _jsonLoose(t){
+  t=(t||'').replace(/```[a-z]*/gi,'').trim();
+  const a=t.indexOf('{'), b=t.lastIndexOf('}');
+  if(a<0 || b<=a) return null;
+  try{ return JSON.parse(t.slice(a,b+1)); }catch(e){ return null; }
+}
+async function readChart(fig){
+  /* مسار واحد للرسم: الموديل يدّي المحور والفئات، والقياس يقرا القيم من البكسل */
+  const out={page:fig.page, chart_type:'', ticks:[], labels:[], series:[], values:[], measured:false, why:'', model:[], nbars:0, ngrid:0};
+  let j=null;
+  try{
+    const img={mime:'image/png', data:String(fig.png||'').split(',')[1]};
+    const raw=await callProvider('انت بتقرا رسم بياني من صفحة PDF. رجّع JSON بس.', CHART_PROMPT, img);
+    j=_jsonLoose(raw);
+  }catch(e){ out.why='call-failed'; window.LASTCHART=out; return out; }
+  if(!j){ out.why='no-json'; window.LASTCHART=out; return out; }
+  out.chart_type=(j.chart_type||'').toLowerCase();
+  out.ticks=(j.y_ticks||[]).map(Number).filter(function(t){return isFinite(t);});
+  out.labels=(j.labels||[]).map(String);
+  out.series=j.series||[];
+  const mv=((out.series[0]||{}).values||[]).map(Number).filter(function(v){return isFinite(v);});
+  out.model=mv;
+  if(out.chart_type==='log'){ out.why='log-axis'; out.values=mv.map(function(v){return {v:v, src:'model'};}); window.LASTCHART=out; return out; }
+  const g=await geomBar(fig.png, out.ticks);
+  if(g.values && g.values.length===mv.length){
+    out.measured=true; out.nbars=g.nbars||0; out.ngrid=g.ngrid||0;
+    out.values=g.values.map(function(v,i){ return {v:v, src:'measured', model:mv[i]}; });
+  }else if(g.values){
+    /* القياس لقى أعمدة أكتر أو أقل من اللي الموديل قاله: مش متطابقين، فمنقدّمش قياس */
+    out.why='count-mismatch';
+    out.values=mv.map(function(v){ return {v:v, src:'model'}; });
+  }else{
+    out.why=g.why||'declined';
+    out.values=mv.map(function(v){ return {v:v, src:'model'}; });
+  }
+  window.LASTCHART=out;
+  return out;
+}
+function chartTable(r){
+  if(!r || !r.values || !r.values.length) return '';
+  const rows=r.values.map(function(v,i){
+    const lab=(r.labels&&r.labels[i])||('قيمة '+(i+1));
+    const badge=v.src==='measured'
+      ? '<span style="background:#e7f6ec;color:#136c33;border-radius:6px;padding:1px 6px;font-size:11px">مقاسة من الصورة</span>'
+      : '<span style="background:#fdf3e2;color:#8a5a00;border-radius:6px;padding:1px 6px;font-size:11px">مقروءة بموديل — راجع الصفحة</span>';
+    return '<tr><td style="padding:3px 8px">'+esc(lab)+'</td><td style="padding:3px 8px;font-variant-numeric:tabular-nums">'+esc(String(v.v))+'</td><td style="padding:3px 8px">'+badge+'</td></tr>';
+  }).join('');
+  let h='<div class="srcline"><span class="schip">رسم بياني — صفحة '+r.page+(r.chart_type?' · '+esc(r.chart_type):'')+'</span></div>';
+  if(!r.measured) h+='<div class="banner">القياس الهندسي مش اشتغل على الرسم ده ('+esc(r.why||'')+')، فالقيم دي قراءة موديل ومحتاجة مراجعة على الصفحة.</div>';
+  h+='<table style="margin-top:8px;font-size:13px;border-collapse:collapse">'+rows+'</table>';
+  return h;
+}
+try{ window.MADAREK_CHART={ figs:function(){ return state.figs; }, read:readChart, geom:geomBar, last:function(){ return window.LASTCHART; } }; }catch(e){}
 
 const MAX_PAGES=400;
 const ARANY=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
@@ -878,7 +1031,7 @@ async function readPdf(file, onPage){
     x.kind=(e&&e.name==='PasswordException')||/password/i.test(m)?'locked':'corrupt';
     throw x;
   }
-  const total=pdf.numPages, upto=Math.min(total,MAX_PAGES), pages=[];
+  const total=pdf.numPages, upto=Math.min(total,MAX_PAGES), pages=[], figs=[];
   let unsure=false;
   for(let i=1;i<=upto;i++){
     const page=await pdf.getPage(i); const tc=await page.getTextContent();
@@ -906,10 +1059,23 @@ async function readPdf(file, onPage){
       if(score<bestScore){ bestScore=score; bestText=t; }
     });
     if(!gl.sure) unsure=true;
+    /* صفحة فيها صورة مدموجة (رسم بياني غالبًا): بنحتفظ بصورتها عشان تتقاس بالبكسل */
+    try{
+      const ops=await page.getOperatorList();
+      const OPS=pdfjsLib.OPS||{};
+      const imgOps=[OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintJpegXObject].filter(function(x){return x!==undefined;});
+      if(ops && ops.fnArray && ops.fnArray.some(function(f){ return imgOps.indexOf(f)>=0; }) && (bestText||'').trim().length<600){
+        const vp=page.getViewport({scale:3.6});
+        const cv=document.createElement('canvas'); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+        const g2=cv.getContext('2d');
+        await page.render({canvasContext:g2, viewport:vp}).promise;
+        figs.push({page:i, png:cv.toDataURL('image/png'), text:(bestText||'').slice(0,400)});
+      }
+    }catch(e){}
     pages.push(bestText);
     if(onPage && i%5===0) onPage(i,upto);
   }
-  return {pages: fixDigitOrder(pages), total, upto, unsure};
+  return {pages: fixDigitOrder(pages), total, upto, unsure, figs:figs};
 }
 function charsIn(pages){ return pages.reduce((a,p)=>a+(p||'').trim().length,0); }
 async function readOneFile(f, notes){
@@ -923,7 +1089,7 @@ async function readOneFile(f, notes){
     if(/\.pdf$/i.test(f.name)){
       say('fileMsg','بقرا '+f.name+'…','warn');
       const got=await readPdf(f, (i,n)=>say('fileMsg',`بقرا ${f.name} — صفحة ${i} من ${n}`,'warn'));
-      if(charsIn(got.pages) < 120){
+      if(charsIn(got.pages) < 120 && !((got.figs||[]).length)){
         notes.push(f.name+': الملف صور مش نص (مفيش طبقة نص) — مش هينفع أقراه. محتاج PDF بنص، أو تعمله OCR الأول.');
         return null;
       }
@@ -941,7 +1107,7 @@ async function readOneFile(f, notes){
       }
       if(got.unsure) notes.push(f.name+': مش كل الصفحات كان فيها فاصل واضح بين الكلمات — النص اتفهرس على أفضل تقدير، راجع الاقتباسات.');
       if(got.total>MAX_PAGES) notes.push(f.name+`: الملف ${got.total} صفحة — فهرست أول ${MAX_PAGES} صفحة بس.`);
-      return {pages:got.pages, base:base};
+      return {pages:got.pages, base:base, figs:got.figs||[]};
     }
     const text=await f.text();
     if((text||'').trim().length < 40){ notes.push(f.name+': الملف فاضي أو نصه قليل جدًا.'); return null; }
@@ -1260,6 +1426,7 @@ handleFiles = async function(files){
       }
     }
     addDoc(title, got.pages); added++;
+    (got.figs||[]).forEach(function(fg){ state.figs.push({title:title, page:fg.page, png:fg.png, text:fg.text}); });
   }
   if(typed && added) document.getElementById('docTitle').value='';
   buildIndex();
